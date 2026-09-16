@@ -75,9 +75,8 @@ then reserve a domain in the ngrok dashboard and put it in `.env` as `PUBLIC_HOS
 either platform. `jarvis doctor` accepts whichever tunnel binary it finds.
 
 Set `SERVICE_UNIT` if you rename the agent label, which defaults to `dev.jarvis.agent`.
-Installs made before
-2026-09-02 used `com.william.jarvis` / `com.william.ngrok`; the installer boots those out
-on sight, so re-running it or `--uninstall` cleans them up.
+Installs made before 2026-09-02 used other labels; the installer boots those out on sight,
+so re-running it or `--uninstall` cleans them up.
 
 Grant the terminal (and, once installed, the launchd agent) **microphone** permission in
 System Settings → Privacy & Security, or the wake word never hears anything.
