@@ -11,13 +11,14 @@ that Twilio signatures are validated, `PUBLIC_HOST`, a tunnel binary (`cloudflar
 `ngrok`), the caller allowlist, the PIN, the wake-word model, the microphone, which service
 unit is installed to supervise Jarvis (see [[Assumptions and Deployments]]), that
 `DATA_DIR` is writable and readable by nobody else, and whether Google credentials exist.
-The last five are about what Jarvis knows and offers rather than whether it runs: whether
+Five more are about what Jarvis knows and offers rather than whether it runs: whether
 `OWNER_NAME` is set, whether there is a memory yet, whether `PROJECTS_ROOT` exists, and
 whether `cluster_stats` and `send_to_slack` are offered — and, when one is half-configured,
-which half is missing. All five only ever warn, and a tool you never configured is a `✅`.
+which half is missing. Those five only ever warn, and a tool you never configured is a `✅`.
+
 `✅` is fine, `⚠️` narrows what Jarvis can do (no mic, no PIN, no Google, no `claude` CLI),
-`❌` means it will not work — and only `❌` makes the command exit non-zero. It is safe to run before anything is configured; that is what it is for, and it
-never prints a secret.
+`❌` means it will not work — and only `❌` makes the command exit non-zero. It is safe to
+run before anything is configured; that is what it is for, and it never prints a secret.
 
 ## Where to look
 
