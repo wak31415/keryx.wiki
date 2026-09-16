@@ -38,7 +38,8 @@ Three things about it that are easy to get wrong:
 
 ## Security and data
 
-- **[[Security Model]]** — subagents run as you, what the tunnel exposes, and the PIN.
+- **[[Security Model]]** — subagents run as you, what the tunnel exposes, the PIN, and
+  what a caller gets before it.
 - **[[Data and Retention]]** — what is written to disk, what leaves the machine, and how to
   delete it.
 - **[[Assumptions and Deployments]]** — the single-owner model and the other places one

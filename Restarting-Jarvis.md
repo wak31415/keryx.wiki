@@ -11,11 +11,11 @@ uv run jarvis restart --status     # how the last one went
 
 This asks the service manager (systemd on Linux, launchd on macOS — `SERVICE_MANAGER`
 overrides the guess) to restart the installed unit, and **Jarvis phones you back by itself
-once it is up again**, with a one-line status: how long it was down, the version before and after,
-which channels are listening, and how many tasks the restart interrupted. You can also just
-ask it on the phone — "restart yourself" — and the voice model's `restart_service` does the
-same thing; that restart waits until you have hung up, because a restart drops every call in
-progress.
+once it is up again**, with a one-line status: how long it was down, the version before and
+after, which channels are listening, and how many tasks the restart interrupted. You can
+also just ask it on the phone — "restart yourself" — and the voice model's
+`restart_service` does the same thing; that restart waits until you have hung up, because a
+restart drops every call in progress.
 
 ## Flags
 
@@ -63,8 +63,8 @@ nothing of Jarvis's would be left running to notice, and silence reads exactly l
 That case matters most when the restart is loading a change Jarvis just made to its own
 code, because a change that will not import means there is no new process at all.
 
-So a restart arms `jarvis restart-watch` in a transient `systemd-run --user` unit just
-before handing over — outside the cgroup that is about to be torn down — and it acts only on
+So a restart arms `jarvis restart-watch` in a transient `systemd-run --user` unit (a new
+session under launchd) just before handing over — outside the cgroup that is about to be torn down — and it acts only on
 the case neither other half can see: a restart record still `pending` at the deadline. It
 rings with a plain spoken alert, never a media stream, because the media stream is served
 by the process that is not running — and with `SMS_ENABLED=true` it texts the detail first.

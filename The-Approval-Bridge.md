@@ -61,8 +61,8 @@ at all.
 
 `cloudflared` puts the whole of port 8080 on the public internet. An `/approvals` endpoint
 would be reachable by anyone who found the hostname, and it would be the one endpoint that
-can run commands. The bridge listens on `approvals.sock` under `DATA_DIR` at mode 0600 instead,
-which is unreachable through the tunnel by construction — and filesystem permissions are
+can run commands. The bridge listens on `approvals.sock` under `DATA_DIR` at mode 0600
+instead, which is unreachable through the tunnel by construction — and filesystem permissions are
 the right authorization for something whose only legitimate client is a process already
 running as you.
 
@@ -159,7 +159,8 @@ Broker down, socket missing, Twilio broken, call unanswered, malformed reply, ho
 every one of them ends with the hook printing nothing, which leaves the ordinary on-screen
 prompt exactly as it is. There is no path through this code where an error approves
 something. Answering at the keyboard always wins, and a prompt that arrives while you are
-already on the phone is announced into that call rather than ringing you a second time.
+already on the phone, past the PIN, is announced into that call rather than ringing you a
+second time. A call that has not given the PIN is never told; the bridge rings you instead.
 
 Pending is a fact to be re-checked rather than assumed. The hook is not killed when you
 answer at the keyboard, so `PostToolUse`, `PermissionDenied`, `Stop` and `SessionEnd` all
