@@ -12,6 +12,7 @@ loosened that. Nothing here is encrypted at rest, and nothing is deleted unless 
 | `tasks.db` | every task: what you asked for, its status, and the spoken summary that came back |
 | `tasks/<id>.log` | a subagent's progress, tool by tool |
 | `tasks/<id>.md` | the written report a task produced |
+| `workspace/` | where a task with no project runs when `PROJECTS_ROOT` does not exist, and whatever it leaves there |
 | `memory.md` | what Jarvis carries between calls: a first draft from `jarvis init`, if you wrote one, then rewritten after each call that gave the PIN (or came in on the wake word) |
 | `pin-failures.json` | wrong PINs across calls, and the lock they set — see [[Security Model]] |
 | `logs/*.log` | the server log, the service manager's stdout/stderr, and the restart watchdog's output |

@@ -132,7 +132,8 @@ not know, is never eligible. Neither shows up in what you hear.
 ### File writes
 
 A `Write`/`Edit`/`MultiEdit`/`NotebookEdit` is eligible only inside `APPROVAL_ROOTS`
-(blank means `PROJECTS_ROOT` plus every project in `PROJECTS`). The check uses the resolved
+(blank means `PROJECTS_ROOT` plus every project in `PROJECTS`; a `PROJECTS_ROOT` that does
+not exist contains nothing, and `DATA_DIR/workspace` is never a root). The check uses the resolved
 path, so `..` and symlinks cannot walk out. It is read back with its path within the
 project, such as "create the file .github/workflows/deploy.yml, in myproject", not just
 `deploy.yml`.

@@ -24,6 +24,12 @@ are worth knowing before you deploy it.
   no unit is installed. The consequence worth knowing is that a subagent which changes
   Jarvis's own code then has no way to make the change take effect. `jarvis doctor` reports
   which manager it found, or that it found none.
+- **`PROJECTS_ROOT` is `~/projects` unless you set it, and Jarvis never creates it.** Its
+  subdirectories are the projects a task can be pointed at by name, and a task with no
+  project starts there. When it is not a directory — a machine that keeps its code
+  somewhere else — such a task starts in `DATA_DIR/workspace` instead, owner-only; so does a
+  task whose project directory has gone since it was queued. `jarvis doctor` warns while the
+  root does not exist.
 - **`git` is optional decoration.** Version reporting (`git describe`) is how a restart
   confirmation says what was running before and after. Without `git` on `PATH`, or outside
   a checkout, that degrades to "unknown" and nothing else changes. `jarvis doctor` says so.

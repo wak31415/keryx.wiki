@@ -44,6 +44,9 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   is not installable there, and both `doctor` and `jarvis serve` say so.
 - **Tasks fail instantly** — no subagent auth (subscription login, token, or API key) or the
   `claude` CLI is missing (`jarvis doctor` says so).
+- **A task with no project ran in `DATA_DIR/workspace`, not among your repositories** —
+  `PROJECTS_ROOT` does not exist on this machine (the default is `~/projects`, and Jarvis
+  never creates it). Set it to where your code lives; `jarvis doctor` says which it found.
 - **A task under the service cannot find a tool that works in your terminal** (`npx`,
   `conda`, `cargo`…) — the service runs with the `PATH` of the shell you installed it from.
   Re-run `scripts/install-systemd.sh` or `scripts/install-launchd.sh` from a shell that has
