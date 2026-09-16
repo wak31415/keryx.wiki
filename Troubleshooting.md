@@ -59,6 +59,17 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
 - **`jarvis serve` says `DEBUG_SKIP_TWILIO_VALIDATION is on while PUBLIC_HOST is set`** —
   that switch is for a machine nothing outside can reach, and it cannot be combined with a
   tunnel. Turn it off, or run `serve --no-phone`.
+- **The approval bridge never rings** — look at `uv run jarvis approvals` first. If a
+  prompt you left waiting does not appear there as `raised`, Jarvis decided it was not
+  eligible, and the server log says why on a line starting `not escalating a … prompt:`.
+  - `the approval hook that sent it does not say whether it trimmed the request` — the hook
+    in `~/.claude/hooks/` is older than Jarvis. Re-run `scripts/install-claude-hook.sh`.
+  - `the hook had to trim it` — the command, or the content of the file write, is longer
+    than 4096 characters. That is deliberate; it waits on screen.
+  - `is not an option a keypad may approve`, `is not the name of a remote`,
+    `the command is not on the shell allowlist`, `means something to the shell`,
+    `cannot be said whole`, `it writes into .git` — all deliberate. See
+    [[The Approval Bridge]] for what the policy allows and why.
 - **Google tools fail in a task** — run `jarvis setup-google` again; the stored credentials
   may have expired. That is only relevant with `GOOGLE_WORKSPACE_MCP=true` — see
   [[Google Workspace MCP]].
