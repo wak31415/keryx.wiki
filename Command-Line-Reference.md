@@ -47,16 +47,50 @@ from the spoken lists, the digest, `recall`, the daily cap and the notifier.
 while Jarvis is running and equally well when it is not — which is exactly when you tend to
 want it.
 
-## Memory
+## Teaching Jarvis about you
 
 ```bash
-uv run jarvis memory           # print what Jarvis carries between calls
-uv run jarvis memory --path    # just say where the file is
+uv run jarvis init                                  # asks what to call you, and a few facts
+uv run jarvis init --name "<name>" --fact "…" --fact "…" --yes
+uv run jarvis init --from facts.txt --yes           # one fact per line; - reads stdin
+uv run jarvis init --force                          # replace a memory that has something in it
+uv run jarvis memory                                # print what Jarvis carries between calls
+uv run jarvis memory --path                         # just say where the file is
 ```
 
-Plain markdown, rewritten by a subagent after every call that gave the PIN (or came in on
-the wake word) and read back at the top of the next one — on the phone, once the PIN is in.
-Safe to edit by hand; the next update merges around whatever is there.
+A realtime session starts blank, so a new Jarvis knows nothing about you until an authorized
+call has ended and the memory update has written something down. `jarvis init` is the
+shortcut. It asks what to call you — unless `--name` is given or `OWNER_NAME` is already set
+— and then a few things worth knowing, one per line, until a blank line: what you do, what
+keeps coming up, how you like to be answered. `--fact` (repeatable) and `--from FILE` give
+them without the questions; `--from -` reads standard input and so needs `--yes`, which asks
+nothing at all.
+
+It shows you the document a call will read — `# What Jarvis knows about <name>`, your facts
+under *Standing facts*, and empty *Ongoing threads* and *Recent calls* — and, once you
+confirm, writes it to `DATA_DIR/memory.md`, readable by you alone. It writes nothing when
+there are no facts, and refuses, exiting non-zero, when:
+
+- **the memory already has something in it.** What calls have written down is worth more
+  than a first draft; `--force` replaces it anyway.
+- **the document is longer than the 4,000 characters a call reads.** Shorten it and run it
+  again.
+
+**It never edits `.env`.** When the name is new it prints the `OWNER_NAME=` line for you to
+add. With `OWNER_NAME` blank, the prompts call you "the owner".
+
+It ends with what every call will carry on this machine: the projects root (and, when it does
+not exist, where a task with no project starts instead), how many projects there are and
+which have a `.jarvis-brief.md`, how many characters of briefs and memory are sent to the
+realtime provider on every call, how many skills are installed, and a reminder that the
+subagents read `~/.claude/CLAUDE.md` instead — their map of your world belongs there.
+
+After that the memory keeps itself: a subagent rewrites it after every call that gave the
+PIN (or came in on the wake word), and it is read back at the top of the next one — on the
+phone, once the PIN is in. It is plain markdown and safe to edit by hand; the next update
+merges around whatever is there. The README's
+[Teaching Jarvis about you](https://github.com/wak31415/jarvis-voice-agent#teaching-jarvis-about-you)
+covers the memory, project briefs and `~/.claude/CLAUDE.md` together.
 
 ## Restarting
 

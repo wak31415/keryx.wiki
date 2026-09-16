@@ -12,7 +12,7 @@ loosened that. Nothing here is encrypted at rest, and nothing is deleted unless 
 | `tasks.db` | every task: what you asked for, its status, and the spoken summary that came back |
 | `tasks/<id>.log` | a subagent's progress, tool by tool |
 | `tasks/<id>.md` | the written report a task produced |
-| `memory.md` | what Jarvis carries between calls, rewritten after each call that gave the PIN (or came in on the wake word) |
+| `memory.md` | what Jarvis carries between calls: a first draft from `jarvis init`, if you wrote one, then rewritten after each call that gave the PIN (or came in on the wake word) |
 | `pin-failures.json` | wrong PINs across calls, and the lock they set — see [[Security Model]] |
 | `logs/*.log` | the server log, the service manager's stdout/stderr, and the restart watchdog's output |
 | `report_secret` | the HMAC key for `/reports/{id}` links, if `REPORT_SECRET` is unset |
@@ -38,8 +38,14 @@ nothing reads it back: no memory update is written for it and `recall` skips it.
 
 ## What leaves the machine
 
-Call audio and the conversation go to the **OpenAI Realtime API**; the small factual
-questions the voice answers itself go to the OpenAI **Responses** API. Task text and
+Call audio and the conversation go to the **OpenAI Realtime API**, and so does the system
+prompt, which is re-sent on every call and carries `memory.md` and every project's
+`.jarvis-brief.md` (on the phone, from the moment the PIN is accepted). Both are bounded — a
+call reads 4,000 characters of memory, each brief is capped at 1,500 and all of them together
+at 6,000, with a brief past that left out whole and named in the log — and `jarvis init`
+says how many characters they come to on this machine. Put nothing in either that you would
+not send there. The small factual questions the voice answers itself go to the OpenAI
+**Responses** API. Task text and
 whatever a subagent reads go to **Anthropic** through the Claude Agent SDK. Phone audio and
 caller ID go through **Twilio**, and so do texts, if you turned them on with
 `SMS_ENABLED=true`. `send_to_slack`, and a subagent's messages and files through the Slack
@@ -81,8 +87,8 @@ it is, and `jarvis forget` reports how many it kept for that reason. Hearing som
 is recoverable; never hearing it is not. Internal housekeeping tasks and ones you cancelled
 are owed to nobody and go on schedule.
 
-`memory.md` is separate: it is rewritten by a subagent after every authorized call and
-bounded on disk as soon as that subagent stops, so it does not grow without limit even
+`memory.md` is separate: `jarvis init` can write a first one, a subagent rewrites it after
+every authorized call, and it is bounded on disk as soon as that subagent stops, so it does not grow without limit even
 though nothing prunes it. `uv run jarvis memory` prints it, and it is plain markdown you can
 edit by hand — the next update merges around whatever is there.
 

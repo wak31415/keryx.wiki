@@ -30,7 +30,11 @@ Three things about it that are easy to get wrong:
   they log, and which unit a restart talks to.
 - **[[Restarting Jarvis]]** — why it phones you back, how it knows whether the change
   actually loaded, and the watchdog for the restart that never comes back.
-- **[[Command Line Reference]]** — every `jarvis` command and what it is for.
+- **[[Command Line Reference]]** — every `jarvis` command and what it is for, including
+  `jarvis init`, which tells a new Jarvis what to call you and gives it a first memory. The
+  README's
+  [Teaching Jarvis about you](https://github.com/wak31415/jarvis-voice-agent#teaching-jarvis-about-you)
+  is the short version, with project briefs and what every call sends.
 - **[[Google Workspace MCP]]** — the legacy Gmail/Calendar path, off by default. Almost
   nobody needs it.
 - **[[Troubleshooting]]** — start with `jarvis doctor`; then the logs, then the common

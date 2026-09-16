@@ -4,9 +4,10 @@ Jarvis was built for one person on one machine, and several things that look lik
 oversights are that decision showing through. None of them is hard to change; all of them
 are worth knowing before you deploy it.
 
-- **One owner.** There is no multi-user model anywhere: one `ALLOWED_CALLERS` list, one
-  PIN, one `~/.jarvis`, one Slack DM, one set of API keys. A second person who can call the
-  number and knows the PIN is not a second user — they are you.
+- **One owner.** There is no multi-user model anywhere: one `OWNER_NAME` (what the prompts
+  call you; blank is "the owner"), one `ALLOWED_CALLERS` list, one PIN, one `~/.jarvis`, one
+  memory, one Slack DM, one set of API keys. A second person who can call the number and
+  knows the PIN is not a second user — they are you.
 - **The subagents run as you**, with `permission_mode="bypassPermissions"`. "Who can reach
   Jarvis" is "who can run commands on this machine". Do not put it on a host you share.
 - **Quiet hours are the host's local time.** `APPROVAL_QUIET_HOURS` is compared against a
