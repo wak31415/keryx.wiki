@@ -19,5 +19,5 @@
 **Subsystems in depth**
 
 - [[The Approval Bridge]]
-- [check_billing](Worked-Example-check_billing)
-- [cluster_stats](Worked-Example-cluster_stats)
+- [[check_billing|Worked-Example-check_billing]]
+- [[cluster_stats|Worked-Example-cluster_stats]]

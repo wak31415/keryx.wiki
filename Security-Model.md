@@ -45,7 +45,7 @@ Two tools are deliberately outside it: `check_billing` and `cluster_stats`. Neit
 change anything, and asking what a number is should not need a PIN. Everything that can
 change something is gated, including every dispatch.
 
-The [approval bridge](The-Approval-Bridge) is the one path that lets a keypad digit cause
+The [[approval bridge|The-Approval-Bridge]] is the one path that lets a keypad digit cause
 a command to run, and it has its own allowlist, its own kill switch, and a rule that every
 failure means "do nothing". Its page is worth reading before you install the hook.
 

@@ -48,15 +48,16 @@ Three things about it that are easy to get wrong:
 
 - **[[The Approval Bridge]]** — the one part of Jarvis that runs *inwards*: a Claude Code
   prompt on your own screen that rings your phone when you are not at the keyboard.
-- **[Worked Example check_billing](Worked-Example-check_billing)** — a read-only API tool,
+- **[[Worked Example check_billing|Worked-Example-check_billing]]** — a read-only API tool,
   end to end, as a template for writing your own.
-- **[Worked Example cluster_stats](Worked-Example-cluster_stats)** — a tool that has to
+- **[[Worked Example cluster_stats|Worked-Example-cluster_stats]]** — a tool that has to
   reach outside the machine safely. The ssh-guard section is a scar rather than a
   preference.
 
-## Contributing to this wiki
+## Corrections
 
-Corrections are welcome, especially about setup being wrong or a page lying. The two rules
-that are not negotiable are in `CONTRIBUTING.md` in the repository: no network or hardware
-in a test, and rulings live in the design spec. A security problem is not an issue and not
-a wiki edit — use the repository's **Security** tab → *Report a vulnerability*.
+Corrections are welcome, especially about setup being wrong or a page lying: please
+[open an issue](https://github.com/wak31415/jarvis-voice-agent/issues) in the repository.
+The two rules that are not negotiable are in `CONTRIBUTING.md` there: no network or
+hardware in a test, and rulings live in the design spec. A security problem is not an
+issue — use the repository's **Security** tab → *Report a vulnerability*.
