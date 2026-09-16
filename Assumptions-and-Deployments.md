@@ -13,21 +13,37 @@ are worth knowing before you deploy it.
   naive `datetime.now()`, so `23:00-07:00` means eleven at night *where the machine is*. On
   a laptop or a box at home that is what you meant. On a VPS in another region it is not,
   and there is no timezone setting — set the host's `TZ` instead.
-- **`SERVICE_MANAGER=none` is a real, supported mode**, and it is also what `auto` resolves
-  to when neither `systemctl` nor `launchctl` is on `PATH` — a `jarvis serve` you started
-  in a terminal, for instance. Everything works except restarting: `jarvis restart` and the
-  voice model's `restart_service` both refuse, deliberately, because stopping the process
-  would leave nothing to start it again. The consequence worth knowing is that a subagent
-  which changes Jarvis's own code then has no way to make the change take effect.
-  `jarvis doctor` reports which manager it found, or that it found none.
+- **`SERVICE_MANAGER=none` is a real, supported mode**, and it is also what `auto` comes to
+  when the process is not running as the installed unit — a `jarvis serve` you started in a
+  terminal, for instance, even on a machine where the service is installed too. `auto` asks
+  the process itself (its cgroup under systemd, `XPC_SERVICE_NAME` under launchd), not
+  whether `systemctl` or `launchctl` happens to be on `PATH`. Everything works except
+  restarting: the voice model's `restart_service` refuses, deliberately, because stopping
+  the process would leave nothing to start it again, and `jarvis restart` refuses too when
+  no unit is installed. The consequence worth knowing is that a subagent which changes
+  Jarvis's own code then has no way to make the change take effect. `jarvis doctor` reports
+  which manager it found, or that it found none.
 - **`git` is optional decoration.** Version reporting (`git describe`) is how a restart
   confirmation says what was running before and after. Without `git` on `PATH`, or outside
   a checkout, that degrades to "unknown" and nothing else changes. `jarvis doctor` says so.
 - **Linux runs the phone channel only.** openWakeWord needs `tflite-runtime`, which has no
-  cp312 wheel, so a Linux host serves with `--no-wakeword`. macOS runs both.
+  cp312 wheel, so a Linux host serves with `--no-wakeword`; a plain `jarvis serve` there
+  says so in one line and serves the phone channel alone. macOS runs both.
+- **The service sees the `PATH` of the shell you installed it from.** A service manager
+  starts units with a bare `PATH`, so the installers render the installing shell's into
+  them, and log under the `DATA_DIR` that `.env` names. Install from the shell whose tools
+  the subagents should have, and re-run the installer after either changes. See
+  [[Running as a Service]].
 - **The phone channel needs a public hostname you control** — a Cloudflare-routed name for
-  `cloudflared`, or a reserved ngrok domain. Twilio has to be able to reach the webhook, and
-  the webhook URL has to match `PUBLIC_HOST` exactly or signature validation fails.
+  `cloudflared` (the Linux installer and `scripts/dev.sh`), or a reserved ngrok domain (the
+  macOS installer). Twilio has to be able to reach the webhook, and the webhook URL has to
+  match `PUBLIC_HOST` exactly or signature validation fails.
+- **Jarvis does not text unless you turn it on.** `SMS_ENABLED` is `false` by default: many
+  Twilio accounts have no SMS permission for their region, and every send would fail. With
+  it off, a finished task reaches you by announcement, call-back or the digest at the top
+  of your next call, and the written channel is Slack when you ask for it. Outbound *calls*
+  are unaffected — the restart watchdog's alert is a call, and it is the last thing working
+  when Jarvis itself is down.
 
 ## Related
 

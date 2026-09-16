@@ -1,9 +1,11 @@
 # Command line reference
 
-`uv run jarvis --help` lists these; this page says what each one is *for*. Everything that
-only reads — `tasks`, `memory`, `doctor`, `approvals`, `restart --status` — goes at the
-SQLite store and the data directory directly, so it works whether or not the server is
-running.
+`uv run jarvis --help` lists these; this page says what each one is *for*, and
+`uv run jarvis --version` prints the installed version. Everything that only reads —
+`tasks`, `memory`, `doctor`, `approvals`, `restart --status` — goes at the SQLite store and
+the data directory directly, so it works whether or not the server is running. Those
+commands print their answer and nothing else: the service's `INFO` log lines are held back
+(warnings still show, and `LOG_LEVEL=DEBUG` still shows everything).
 
 ## Running the agent
 
@@ -14,6 +16,12 @@ uv run jarvis serve --no-wakeword    # phone only (no mic needed)
 uv run jarvis serve --fake-agents    # scripted subagents: no Claude tokens spent
 uv run jarvis serve --host 0.0.0.0 --port 9000   # override HOST/PORT from .env
 ```
+
+On Linux there is no wake word to run, and `jarvis serve` says so in one line
+(`the wake word needs macOS; serving the phone channel only`) and serves the phone channel
+alone; `--no-wakeword` just skips the line. `jarvis serve` refuses to start the phone
+channel with `DEBUG_SKIP_TWILIO_VALIDATION` on while `PUBLIC_HOST` is set — see
+[[Security Model]].
 
 `scripts/dev.sh` runs the tunnel and `jarvis serve --no-wakeword` together, logging the
 tunnel to `.cloudflared.log` and passing any extra flags through. For a machine that should
@@ -59,7 +67,8 @@ uv run jarvis restart --force         # even while a call is in progress
 uv run jarvis restart --no-callback   # quietly, with no call afterwards
 ```
 
-See [[Restarting Jarvis]] for what happens across the process's own death.
+`jarvis restart` restarts the *installed* unit, and refuses when there is none. See
+[[Restarting Jarvis]] for what happens across the process's own death.
 
 ## The approval bridge
 

@@ -7,25 +7,29 @@ uv run jarvis doctor        # add --no-mic on a machine with no microphone
 ```
 
 It checks `.env`, both API keys, the `claude` CLI (bundled or on `PATH`), Twilio settings,
-`PUBLIC_HOST`, a tunnel binary (`cloudflared` or `ngrok`), the caller allowlist, the PIN,
-the wake-word model, the microphone, that `~/.jarvis` is writable and readable by nobody
-else, which service manager it found (see [[Assumptions and Deployments]]), and whether
-Google credentials exist. `✅` is fine, `⚠️` narrows what Jarvis can do (no mic, no PIN, no
-Google, no `claude` CLI), `❌` means it will not work — and only `❌` makes the command exit
-non-zero. It is safe to run before anything is configured; that is what it is for, and it
+that Twilio signatures are validated, `PUBLIC_HOST`, a tunnel binary (`cloudflared` or
+`ngrok`), the caller allowlist, the PIN, the wake-word model, the microphone, which service
+unit is installed to supervise Jarvis (see [[Assumptions and Deployments]]), that
+`DATA_DIR` is writable and readable by nobody else, and whether Google credentials exist.
+`✅` is fine, `⚠️` narrows what Jarvis can do (no mic, no PIN, no Google, no `claude` CLI),
+`❌` means it will not work — and only `❌` makes the command exit non-zero. It is safe to run before anything is configured; that is what it is for, and it
 never prints a secret.
 
 ## Where to look
 
 | Thing | Where |
 |---|---|
-| Server log | `~/.jarvis/logs/jarvis.log` (rotated, 10 MB × 5) |
-| Service stdout/stderr | `~/.jarvis/logs/{jarvis,cloudflared,ngrok}.{out,err}.log` |
-| Voice transcripts | `~/.jarvis/calls/<session_id>.log` |
-| Subagent progress | `~/.jarvis/tasks/<id>.log` |
-| Written reports | `~/.jarvis/tasks/<id>.md` |
-| Task rows | `~/.jarvis/tasks.db` (or just `jarvis tasks show <id>`) |
+| Server log | `DATA_DIR/logs/jarvis.log` (rotated, 10 MB × 5) |
+| Service stdout/stderr | `DATA_DIR/logs/{jarvis,cloudflared,ngrok}.{out,err}.log` |
+| The restart watchdog | `DATA_DIR/logs/restart-watch.log` |
+| Voice transcripts | `DATA_DIR/calls/<session_id>.log` |
+| Subagent progress | `DATA_DIR/tasks/<id>.log` |
+| Written reports | `DATA_DIR/tasks/<id>.md` |
+| Task rows | `DATA_DIR/tasks.db` (or just `jarvis tasks show <id>`) |
 | The last restart | `uv run jarvis restart --status` |
+
+`DATA_DIR` is `~/.jarvis` unless `.env` says otherwise. A service installed before the
+installers rendered `DATA_DIR` still logs to `~/.jarvis/logs/`; re-run the installer.
 
 On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
 
@@ -37,9 +41,15 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   webhook URL disagree.
 - **"hey jarvis" does nothing** — run `jarvis download-models`, check microphone permission,
   and try lowering `WAKEWORD_THRESHOLD`. On Linux there is no wake word at all: openwakeword
-  is not installable there, and `doctor` says so.
+  is not installable there, and both `doctor` and `jarvis serve` say so.
 - **Tasks fail instantly** — no subagent auth (subscription login, token, or API key) or the
   `claude` CLI is missing (`jarvis doctor` says so).
+- **A task under the service cannot find a tool that works in your terminal** (`npx`,
+  `conda`, `cargo`…) — the service runs with the `PATH` of the shell you installed it from.
+  Re-run `scripts/install-systemd.sh` or `scripts/install-launchd.sh` from a shell that has
+  it. See [[Running as a Service]].
+- **No text ever arrives** — texting is off by default. Set `SMS_ENABLED=true` if your
+  Twilio account can send SMS to your number; calls are unaffected either way.
 - **Work is refused on the phone** — no PIN configured, or you have not entered it yet.
   Before the PIN the only tools a phone call reaches are `check_billing`, `cluster_stats`
   and `web_search` (plus giving the PIN and hanging up); with no `JARVIS_PIN` set, the rest
@@ -76,10 +86,14 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
 - **Jarvis cuts you off while you are thinking** — that is turn detection, not a fault.
   `VAD_EAGERNESS=low` is more patient than the `medium` default; `VAD_MODE=server` with
   `VAD_SILENCE_MS` goes back to a fixed timer you can tune directly.
+- **"Restart yourself" refuses, or `jarvis restart` says there is no installed service** —
+  nothing supervises the process that was asked. A `jarvis serve` started in a terminal
+  cannot restart itself, even where the service is installed too; `jarvis doctor` says
+  which unit it found. See [[Running as a Service]].
 - **A restart "failed" with exit code -15** — it did not. `systemctl` is inside the cgroup
   it tears down, so it is killed handing over. See [[Restarting Jarvis]].
 - **The service never came back and nothing said so** — `systemctl --user status jarvis` and
-  `~/.jarvis/logs/jarvis.log`. `uv run jarvis restart --status` says what the logs held at
+  `DATA_DIR/logs/jarvis.log`. `uv run jarvis restart --status` says what the logs held at
   the time.
 
 ## Related
