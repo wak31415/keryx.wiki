@@ -40,9 +40,25 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   is not installable there, and `doctor` says so.
 - **Tasks fail instantly** — no subagent auth (subscription login, token, or API key) or the
   `claude` CLI is missing (`jarvis doctor` says so).
-- **Work is refused on the phone** — no PIN configured, or you have not entered it yet. With
-  no `JARVIS_PIN` set, every dispatch from the phone is refused by design; see
-  [[Security Model]].
+- **Work is refused on the phone** — no PIN configured, or you have not entered it yet.
+  Before the PIN the only tools a phone call reaches are `check_billing`, `cluster_stats`
+  and `web_search` (plus giving the PIN and hanging up); with no `JARVIS_PIN` set, the rest
+  stay refused for the whole call, by design. See [[Security Model]].
+- **A call opens without telling you what finished** — that is the PIN, not a lost result.
+  What Jarvis remembers and the results you have not heard reach a phone call only once
+  the PIN is accepted; key it in at the top of the call and they follow.
+- **"PIN entry is locked for now", and then it hangs up** — wrong PINs across calls reached
+  `PIN_FAILURE_LIMIT` (10 in 24 hours by default), and PIN entry is locked for
+  `PIN_LOCKOUT_MINUTES` (an hour): the right PIN is refused too until then. If this was not
+  you, someone is guessing — change `JARVIS_PIN`. To clear the lock early, stop Jarvis,
+  delete `pin-failures.json` from `DATA_DIR`, and start it again. The log line to look for
+  is `PIN entry is locked on every call until …`.
+- **"Sorry, this line is busy"** — `MAX_PHONE_SESSIONS` calls (two by default) were already
+  in progress, or had just been answered; a dropped call's session can take a few seconds
+  to say goodbye. Wait a moment and call again.
+- **`jarvis serve` says `DEBUG_SKIP_TWILIO_VALIDATION is on while PUBLIC_HOST is set`** —
+  that switch is for a machine nothing outside can reach, and it cannot be combined with a
+  tunnel. Turn it off, or run `serve --no-phone`.
 - **Google tools fail in a task** — run `jarvis setup-google` again; the stored credentials
   may have expired. That is only relevant with `GOOGLE_WORKSPACE_MCP=true` — see
   [[Google Workspace MCP]].

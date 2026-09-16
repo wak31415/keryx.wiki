@@ -8,17 +8,33 @@ loosened that. Nothing here is encrypted at rest, and nothing is deleted unless 
 
 | Path | What is in it |
 |---|---|
-| `calls/<session_id>.log` | the full transcript of a call — every line you said and every line Jarvis said |
+| `calls/<session_id>.log` | the full transcript of a call — every line you said and every line Jarvis said, with a spoken PIN written as `[PIN]`; its first line says whether the call began authorized, and a `--- authorized` line marks the PIN being accepted part-way |
 | `tasks.db` | every task: what you asked for, its status, and the spoken summary that came back |
 | `tasks/<id>.log` | a subagent's progress, tool by tool |
 | `tasks/<id>.md` | the written report a task produced |
-| `memory.md` | what Jarvis carries between calls, rewritten after each one |
-| `logs/*.log` | the server log and the service manager's stdout/stderr |
+| `memory.md` | what Jarvis carries between calls, rewritten after each call that gave the PIN (or came in on the wake word) |
+| `pin-failures.json` | wrong PINs across calls, and the lock they set — see [[Security Model]] |
+| `logs/*.log` | the server log, the service manager's stdout/stderr, and the restart watchdog's output |
 | `report_secret` | the HMAC key for `/reports/{id}` links, if `REPORT_SECRET` is unset |
-| `restart.json`, `running-version`, `approvals/` | restart bookkeeping and the approval socket |
+| `restart.json`, `running-version` | restart bookkeeping |
+| `approvals.sock`, `approvals/` | the approval bridge's socket, and its pending marker, kill switch and audit log |
 
-Keyed PIN digits are never written anywhere: not to the log, not to the transcript, and not
-into the model's context.
+**A PIN is never written down.** Keyed digits are never written anywhere: not to the log,
+not to the transcript, and not into the model's context. A PIN you *say* is heard by the
+realtime model — that is how it gets checked — but every transcript line is redacted as it
+is written, whether the transcription came out as digits (`1 2 3 4 5 6`, `123-456`) or as
+words (`one two three…`, with `oh` or `zero` for 0), and no log line carries it.
+
+Transcripts written before redaction existed may still hold a PIN you said aloud. Jarvis
+redacts those too whenever it reads one back — `recall`, and the tail of an earlier call a
+call-back opens with — but the files themselves are unchanged. To remove them:
+
+```bash
+uv run jarvis forget --transcripts-only --older-than 0   # every transcript, asks first
+```
+
+A call that never gave the PIN keeps its transcript (it is the record of what was tried), but
+nothing reads it back: no memory update is written for it and `recall` skips it.
 
 ## What leaves the machine
 
@@ -63,12 +79,13 @@ it is, and `jarvis forget` reports how many it kept for that reason. Hearing som
 is recoverable; never hearing it is not. Internal housekeeping tasks and ones you cancelled
 are owed to nobody and go on schedule.
 
-`memory.md` is separate: it is rewritten by a subagent after every call and bounded on disk
-as soon as that subagent stops, so it does not grow without limit even though nothing
-prunes it. `uv run jarvis memory` prints it, and it is plain markdown you can edit by hand
-— the next update merges around whatever is there.
+`memory.md` is separate: it is rewritten by a subagent after every authorized call and
+bounded on disk as soon as that subagent stops, so it does not grow without limit even
+though nothing prunes it. `uv run jarvis memory` prints it, and it is plain markdown you can
+edit by hand — the next update merges around whatever is there.
 
 ---
 
-Held in the design spec, §5, under *Retention* and *At rest*, at
-`docs/superpowers/specs/2026-08-18-jarvis-voice-agent-design.md` in the repository.
+Held in the design spec, §5, under *Retention* and *At rest*, and §3.3 under *Before the
+PIN, the phone gets nothing*, at `docs/superpowers/specs/2026-08-18-jarvis-voice-agent-design.md`
+in the repository.

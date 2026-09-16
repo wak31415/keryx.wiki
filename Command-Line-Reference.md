@@ -46,8 +46,9 @@ uv run jarvis memory           # print what Jarvis carries between calls
 uv run jarvis memory --path    # just say where the file is
 ```
 
-Plain markdown, rewritten by a subagent after every call and read back at the top of the
-next one. Safe to edit by hand; the next update merges around whatever is there.
+Plain markdown, rewritten by a subagent after every call that gave the PIN (or came in on
+the wake word) and read back at the top of the next one — on the phone, once the PIN is in.
+Safe to edit by hand; the next update merges around whatever is there.
 
 ## Restarting
 
