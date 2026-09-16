@@ -40,12 +40,14 @@ nothing reads it back: no memory update is written for it and `recall` skips it.
 
 Call audio and the conversation go to the **OpenAI Realtime API**; the small factual
 questions the voice answers itself go to the OpenAI **Responses** API. Task text and
-whatever a subagent reads go to **Anthropic** through the Claude Agent SDK. Phone audio,
-caller ID and SMS go through **Twilio**. `send_to_slack` and a subagent's files go to
-**Slack**, but only when you ask. Gmail and Calendar work reaches **Google** through the
-Claude CLI's own connectors. `check_billing` and `cluster_stats` talk to the provider's
-billing API and to the cluster over ssh. That is the whole list: there is no telemetry and
-no analytics of ours.
+whatever a subagent reads go to **Anthropic** through the Claude Agent SDK. Phone audio and
+caller ID go through **Twilio**, and so do texts, if you turned them on with
+`SMS_ENABLED=true`. `send_to_slack`, and a subagent's messages and files through the Slack
+MCP server you name in `SLACK_MCP_SERVER`, go to **Slack**, but only when you ask. Gmail and
+Calendar work reaches **Google** through the Claude CLI's own connectors. `check_billing`
+reads the provider's billing API, and `cluster_stats`, if you configured it, runs read-only
+Slurm commands on the clusters you named, over ssh through your own guard script. That is
+the whole list: there is no telemetry and no analytics of ours.
 
 ## Retention
 

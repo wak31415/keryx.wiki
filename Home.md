@@ -51,8 +51,8 @@ Three things about it that are easy to get wrong:
 - **[[Worked Example check_billing|Worked-Example-check_billing]]** — a read-only API tool,
   end to end, as a template for writing your own.
 - **[[Worked Example cluster_stats|Worked-Example-cluster_stats]]** — a tool that has to
-  reach outside the machine safely. The ssh-guard section is a scar rather than a
-  preference.
+  reach outside the machine safely, off until you configure it. The ssh-guard section is
+  worth reading even if you have no cluster.
 
 ## Corrections
 
