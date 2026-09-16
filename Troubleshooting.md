@@ -11,6 +11,10 @@ that Twilio signatures are validated, `PUBLIC_HOST`, a tunnel binary (`cloudflar
 `ngrok`), the caller allowlist, the PIN, the wake-word model, the microphone, which service
 unit is installed to supervise Jarvis (see [[Assumptions and Deployments]]), that
 `DATA_DIR` is writable and readable by nobody else, and whether Google credentials exist.
+The last five are about what Jarvis knows and offers rather than whether it runs: whether
+`OWNER_NAME` is set, whether there is a memory yet, whether `PROJECTS_ROOT` exists, and
+whether `cluster_stats` and `send_to_slack` are offered — and, when one is half-configured,
+which half is missing. All five only ever warn, and a tool you never configured is a `✅`.
 `✅` is fine, `⚠️` narrows what Jarvis can do (no mic, no PIN, no Google, no `claude` CLI),
 `❌` means it will not work — and only `❌` makes the command exit non-zero. It is safe to run before anything is configured; that is what it is for, and it
 never prints a secret.
@@ -53,6 +57,18 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   it. See [[Running as a Service]].
 - **No text ever arrives** — texting is off by default. Set `SMS_ENABLED=true` if your
   Twilio account can send SMS to your number; calls are unaffected either way.
+- **Jarvis calls you "the owner", or talks as if it has never met you** — `OWNER_NAME` is
+  blank, or there is no memory yet. `jarvis init` writes a first memory and prints the
+  `OWNER_NAME=` line to add to `.env`; see [[Command Line Reference]].
+- **A project's brief never makes it into a call** — briefs are capped at 1,500 characters
+  each and 6,000 in all, and a brief that would go past the total is left out whole. The log
+  names it: `left N project brief(s) out of the prompt, past 6000 characters in all: …`.
+  Shorten the briefs; configured projects in `PROJECTS` are taken first.
+- **`cluster_stats` or `send_to_slack` is never offered** — neither exists until it is
+  configured. `jarvis doctor` says which setting is missing: `CLUSTERS` and
+  `CLUSTER_SSH_GUARD` (with the guard on disk) for one, `SLACK_BOT_TOKEN` and
+  `SLACK_CHANNEL_ID`, or a `SLACK_MCP_SERVER` whose own config carries them, for the other.
+  Settings are read at startup, so restart after changing them.
 - **Work is refused on the phone** — no PIN configured, or you have not entered it yet.
   Before the PIN the only tools a phone call reaches are `check_billing`, `cluster_stats`
   and `web_search` (plus giving the PIN and hanging up); with no `JARVIS_PIN` set, the rest

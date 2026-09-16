@@ -38,7 +38,8 @@ CLUSTER_SSH_GUARD=~/bin/cluster_ssh.sh
 
 List only the clusters you actually keep a login open to: one nobody keeps alive answers
 every question with "expired". Settings are read when `jarvis serve` starts, so the tool
-appears after the next restart.
+appears after the next restart. `jarvis doctor` says whether it is offered, and when only
+one of the two settings is in place — or the guard is not a file — which part is missing.
 
 ## Read-only by construction
 

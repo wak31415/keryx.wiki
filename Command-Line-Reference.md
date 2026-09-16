@@ -139,7 +139,9 @@ uv run jarvis loopback --wav sample.wav       # one session from a WAV, no mic n
 uv run jarvis loopback --wav sample.wav --out reply.wav --tail-seconds 8
 ```
 
-`doctor` exits non-zero only on a hard failure, so it is usable in a check script.
+`doctor` exits non-zero only on a hard failure, so it is usable in a check script. Besides
+whether Jarvis can run, it says what it knows and offers: the owner's name, the memory, the
+projects root, and whether `cluster_stats` and `send_to_slack` are offered.
 `loopback` is the dev harness for the provider without a microphone: it plays a 16-bit WAV
 at the model and writes the reply audio out.
 
