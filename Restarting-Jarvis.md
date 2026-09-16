@@ -68,7 +68,8 @@ session under launchd) just before handing over — outside the cgroup that is a
 the case neither other half can see: a restart record still `pending` at the deadline. It
 rings with a plain spoken alert, never a media stream, because the media stream is served
 by the process that is not running — and with `SMS_ENABLED=true` it texts the detail first.
-The call is what still works with texting off.
+The call is what still works with texting off, and it is what Jarvis tells you to expect
+when you ask for the restart: a text with texting on, a call with it off.
 
 Beyond that, `Restart=always` / `KeepAlive` is what brings the service back. If the call
 never comes, `systemctl --user status jarvis` and `DATA_DIR/logs/jarvis.log`

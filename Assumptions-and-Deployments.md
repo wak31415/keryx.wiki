@@ -48,9 +48,12 @@ are worth knowing before you deploy it.
 - **Jarvis does not text unless you turn it on.** `SMS_ENABLED` is `false` by default: many
   Twilio accounts have no SMS permission for their region, and every send would fail. With
   it off, a finished task reaches you by announcement, call-back or the digest at the top
-  of your next call, and the written channel is Slack when you ask for it. Outbound *calls*
-  are unaffected — the restart watchdog's alert is a call, and it is the last thing working
-  when Jarvis itself is down.
+  of your next call, and the written channel is Slack when you ask for it. The voice prompt
+  follows the setting, so Jarvis never promises a text it cannot send: if you would rather
+  not be called back, it says the answer will be at the top of your next call, and a
+  restart that never comes back is reported by a call. Outbound *calls* are unaffected —
+  the restart watchdog's alert is a call, and it is the last thing working when Jarvis
+  itself is down.
 
 ## Related
 
