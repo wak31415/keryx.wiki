@@ -2,7 +2,12 @@
 
 [README](https://github.com/wak31415/jarvis-voice-agent)
 
-**Setup and running**
+**Setting up**
+
+- `uv run jarvis setup`
+- [Every setting](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
+
+**Running it**
 
 - [[Running as a Service]]
 - [[Restarting Jarvis]]

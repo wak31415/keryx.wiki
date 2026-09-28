@@ -1,9 +1,12 @@
 # Jarvis
 
-A personal voice agent you can phone. Call a Twilio number, or say "hey jarvis" at a Mac,
-and talk to it: small things are answered on the spot, and anything that is real work is
-handed to a Claude subagent running on your own machine, which reports back minutes later —
-into the call if you are still on it, or by calling you back if you are not.
+A personal voice agent you can phone. Call a Twilio number and talk to it: small things are
+answered on the spot, and anything that is real work is handed to a coding agent (Claude
+Code or Codex) running on your own machine, which reports back minutes later — into the
+call if you are still on it, or by calling you back if you are not. Talking to it locally
+on a Mac, with no phone, is in development on the
+[`feat/local-wakeword`](https://github.com/wak31415/jarvis-voice-agent/tree/feat/local-wakeword)
+branch and is not part of `main`.
 
 This wiki is the **manual**. The
 [README](https://github.com/wak31415/jarvis-voice-agent) is the front door: what it is, the
@@ -24,26 +27,32 @@ Three things about it that are easy to get wrong:
   keys.** Nothing is published to PyPI or any other index. See
   [[Assumptions and Deployments]] before you deploy it anywhere shared.
 
-## Setup and running
+## Setting up
+
+`uv run jarvis setup` asks for only what is still missing and saves as it goes; a coding
+agent doing it for you starts from `uv run jarvis setup --agent-instructions`. Settings
+live in `~/.jarvis/config.toml` and `secrets.toml`, and
+[`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
+describes every one. `uv run jarvis doctor` says what is left.
+
+## Running it
 
 - **[[Running as a Service]]** — the systemd and launchd units, what they render, where
   they log, and which unit a restart talks to.
 - **[[Restarting Jarvis]]** — why it phones you back, how it knows whether the change
   actually loaded, and the watchdog for the restart that never comes back.
 - **[[Command Line Reference]]** — every `jarvis` command and what it is for, including
-  `jarvis init`, which tells a new Jarvis what to call you and gives it a first memory. The
-  README's
-  [Teaching Jarvis about you](https://github.com/wak31415/jarvis-voice-agent#teaching-jarvis-about-you)
-  is the short version, with project briefs and what every call sends.
-- **[[Google Workspace MCP]]** — the legacy Gmail/Calendar path, off by default. Almost
-  nobody needs it.
+  `jarvis config`, `jarvis auth` and `jarvis memory seed`, which gives a new Jarvis a first
+  memory.
+- **[[Google Workspace MCP]]** — Google for Jarvis: read-only email answers on a call, and
+  Gmail and Calendar for Codex tasks. Optional.
 - **[[Troubleshooting]]** — start with `jarvis doctor`; then the logs, then the common
   cases.
 
 ## Security and data
 
 - **[[Security Model]]** — subagents run as you, what the tunnel exposes, the PIN, and
-  what a caller gets before it.
+  the three levels of trust a call can have.
 - **[[Data and Retention]]** — what is written to disk, what leaves the machine, and how to
   delete it.
 - **[[Assumptions and Deployments]]** — the single-owner model and the other places one
