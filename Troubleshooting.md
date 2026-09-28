@@ -6,7 +6,7 @@ Start with:
 uv run jarvis doctor        # --json for machine-readable output
 ```
 
-It checks where the configuration lives (and whether a legacy `.env` is still being read),
+It checks where the configuration lives (and whether an older install awaits `jarvis migrate`),
 the OpenAI key, each enabled coding agent and its sign-in, the Twilio settings, that Twilio
 signatures are validated, `PUBLIC_HOST`, a tunnel binary (`cloudflared` or `ngrok`), the
 caller allowlist, the PIN and where it came from, which service unit supervises Jarvis (see
@@ -20,24 +20,23 @@ name, the memory, `PROJECTS_ROOT`, Google, `check_email`, `cluster_stats` and
 `✅` is fine, `○` is optional and not set up, `⚠️` narrows what Jarvis can do, `❌` means it
 will not work — and only `❌` makes the command exit non-zero. It is safe to run before
 anything is configured, and it never prints a secret. `jarvis setup` reads the same checks
-to decide what to ask you. A `wake-word model` warning on Linux changes nothing on `main`,
-which serves the phone alone.
+to decide what to ask you.
 
 ## Where to look
 
 | Thing | Where |
 |---|---|
-| Server log | `DATA_DIR/logs/jarvis.log` (rotated, 10 MB × 5) |
-| Service stdout/stderr | `DATA_DIR/logs/{jarvis,cloudflared,ngrok}.{out,err}.log` |
-| The restart watchdog | `DATA_DIR/logs/restart-watch.log` |
+| Server log | `STATE_DIR/logs/jarvis.log` (rotated, 10 MB × 5) |
+| Service stdout/stderr | `STATE_DIR/logs/{jarvis,cloudflared,ngrok}.{out,err}.log` |
+| The restart watchdog | `STATE_DIR/logs/restart-watch.log` |
 | Voice transcripts | `DATA_DIR/calls/<session_id>.log` |
 | Subagent progress | `DATA_DIR/tasks/<id>.log` |
 | Written reports | `DATA_DIR/tasks/<id>.md` |
 | Task rows | `DATA_DIR/tasks.db` (or just `jarvis tasks show <id>`) |
 | The last restart | `uv run jarvis restart --status` |
 
-`DATA_DIR` is `~/.jarvis` unless you set it (`jarvis config get DATA_DIR` says). A service installed before the
-installers rendered `DATA_DIR` still logs to `~/.jarvis/logs/`; re-run the installer.
+`STATE_DIR` is `~/.local/state/jarvis` and `DATA_DIR` `~/.local/share/jarvis` unless you
+set them; `jarvis config path` prints every directory. See [[Data and Retention]].
 
 On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
 
@@ -71,10 +70,11 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   `CLUSTER_SSH_GUARD` (with the guard on disk) for one, `SLACK_BOT_TOKEN` and
   `SLACK_CHANNEL_ID`, or a `SLACK_MCP_SERVER` whose own config carries them, for the other.
   Settings are read at startup, so restart after changing them.
+- **`jarvis serve` refuses: `~/.jarvis still holds Jarvis's files`, or a `.env` "is
+  configuration Jarvis no longer reads"** — an install from before the XDG layout. Run
+  `uv run jarvis migrate --dry-run` to see the plan, then `uv run jarvis migrate` once.
 - **A setting you changed has no effect** — `jarvis config list` shows where each value
-  comes from. The process environment (a unit's `Environment=`, say) wins over the store,
-  and a legacy `.env` in the working directory is still read until `jarvis config
-  import-env` moves it in.
+  comes from. The process environment (a unit's `Environment=`, say) wins over the store.
 - **Work is refused on the phone** — you have not given the PIN on this call. Before it, a
   call can hear what Jarvis knows but not act on it. See [[Security Model]].
 - **A call opens without telling you what finished** — there is no PIN yet (nothing of
@@ -84,7 +84,7 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   `PIN_FAILURE_LIMIT` (10 in 24 hours by default), and PIN entry is locked for
   `PIN_LOCKOUT_MINUTES` (an hour): the right PIN is refused too until then. If this was not
   you, someone is guessing — change the PIN in `jarvis setup`. To clear the lock early, stop Jarvis,
-  delete `pin-failures.json` from `DATA_DIR`, and start it again. The log line to look for
+  delete `DATA_DIR/pin-failures.json`, and start it again. The log line to look for
   is `PIN entry is locked on every call until …`.
 - **"Sorry, this line is busy"** — `MAX_PHONE_SESSIONS` calls (two by default) were already
   in progress, or had just been answered; a dropped call's session can take a few seconds
@@ -116,7 +116,7 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
 - **A restart "failed" with exit code -15** — it did not. `systemctl` is inside the cgroup
   it tears down, so it is killed handing over. See [[Restarting Jarvis]].
 - **The service never came back and nothing said so** — `systemctl --user status jarvis` and
-  `DATA_DIR/logs/jarvis.log`. `uv run jarvis restart --status` says what the logs held at
+  `STATE_DIR/logs/jarvis.log`. `uv run jarvis restart --status` says what the logs held at
   the time.
 
 ## Related
