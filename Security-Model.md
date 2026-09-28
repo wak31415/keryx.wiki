@@ -140,6 +140,5 @@ repository's **Security** tab → *Report a vulnerability*.
 
 ---
 
-Held in the design spec, §5, with the PIN rules at §3.3, at
-`docs/superpowers/specs/2026-08-18-jarvis-voice-agent-design.md`, and in the repository's
-`CLAUDE.md` under *Trust has three levels*.
+Held in the repository's `SECURITY.md`, and in its `CLAUDE.md` under *Trust has three
+levels*.

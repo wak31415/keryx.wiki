@@ -104,6 +104,5 @@ and it is plain markdown you can edit by hand — the next update merges around 
 
 ---
 
-Held in the design spec, §5, under *Retention* and *At rest*, and §3.3 under *Trust has three
-levels* and *Before the PIN, the phone acts on nothing*, at `docs/superpowers/specs/2026-08-18-jarvis-voice-agent-design.md`
-in the repository.
+Held in the repository's `CLAUDE.md` under *Continuity is three pieces*, *Trust has three
+levels* and *Storage follows XDG*, and in `SECURITY.md` under *Where secrets live*.

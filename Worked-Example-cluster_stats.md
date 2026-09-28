@@ -104,6 +104,6 @@ approve the second factor; the next question answers normally.
 
 ---
 
-The module is described in the design spec, §3.1, its settings in §3.4, and the rulings in
-the repository's `CLAUDE.md` under *Cluster stats read, and only read*. The guard's contract
+Its settings are in the repository's `docs/configuration.md`, and the rulings in its
+`CLAUDE.md` under *Cluster stats read, and only read*. The guard's contract
 is also in the docstring of `src/jarvis/integrations/cluster.py`.

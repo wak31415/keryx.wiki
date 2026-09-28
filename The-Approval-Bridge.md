@@ -203,6 +203,6 @@ Quiet hours are the *host's* local time, compared against a naive `datetime.now(
 
 ---
 
-The rulings above are held in the design spec, §5, at
-`docs/superpowers/specs/2026-08-18-jarvis-voice-agent-design.md` in the repository. Where
-this page and the spec disagree, the spec is right and this page is a bug.
+The rulings above are held in the repository's `CLAUDE.md` under *The approval bridge runs
+the other way*. Where this page and that file disagree, the file is right and this page is
+a bug.

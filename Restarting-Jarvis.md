@@ -83,5 +83,4 @@ like a bug and is not.
 
 ---
 
-Held in the design spec, §3.3, at
-`docs/superpowers/specs/2026-08-18-jarvis-voice-agent-design.md` in the repository.
+Held in the repository's `CLAUDE.md` under *Restarts are three halves*.

@@ -98,5 +98,5 @@ do. There is a test named after it.
 
 ---
 
-The verified endpoint details are in the design spec, §4, and the rulings in the
-repository's `CLAUDE.md` under *Billing reads, and only reads*.
+The rulings are in the repository's `CLAUDE.md` under *Billing reads, and only reads*, and
+the endpoints at the top of `src/jarvis/integrations/billing.py`.

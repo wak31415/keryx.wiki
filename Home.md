@@ -16,13 +16,12 @@ lives here.
 Three things about it that are easy to get wrong:
 
 - **This wiki is user documentation, not the rulings of record.** Where a page explains why
-  something is the way it is, the authority is the design spec at
-  `docs/superpowers/specs/2026-08-18-jarvis-voice-agent-design.md` in the repository, and
-  the pages here cite the section rather than replacing it. If the two disagree, the spec is
-  right and the page is a bug — please report it.
+  something is the way it is, the authority is the repository's `CLAUDE.md` and
+  `SECURITY.md`, and the pages here cite the section rather than replacing it. If the two
+  disagree, the repository is right and the page is a bug — please report it.
 - **A wiki is a separate git repository**, so none of this arrives with a `git clone` of
-  the project. Everything a checkout needs to be self-contained — the spec, the plan,
-  `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` — is in the repository itself.
+  the project. Everything a checkout needs to be self-contained — `CLAUDE.md`,
+  `CONTRIBUTING.md`, `SECURITY.md` — is in the repository itself.
 - **It describes a single-tenant service you run on your own machine against your own API
   keys.** Nothing is published to PyPI or any other index. See
   [[Assumptions and Deployments]] before you deploy it anywhere shared.
@@ -75,5 +74,5 @@ files, upgrading from `~/.jarvis`, and what it costs.
 Corrections are welcome, especially about setup being wrong or a page lying: please
 [open an issue](https://github.com/wak31415/jarvis-voice-agent/issues) in the repository.
 The two rules that are not negotiable are in `CONTRIBUTING.md` there: no network or
-hardware in a test, and rulings live in the design spec. A security problem is not an
+hardware in a test, and rulings live in `CLAUDE.md`. A security problem is not an
 issue — use the repository's **Security** tab → *Report a vulnerability*.
