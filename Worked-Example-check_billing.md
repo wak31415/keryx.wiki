@@ -2,7 +2,8 @@
 
 One of the two example tools in the tree. Read it for the shape — a read-only API call, a
 payload written to be spoken, and every failure turned into a sentence rather than an
-exception — and then write the one *you* want. The README's **Writing your own** section
+exception — and then write the one *you* want.
+[`docs/tools.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/tools.md#writing-your-own)
 has the steps; this page is the finished article to compare them against.
 
 *"What's the bill this month?"*, *"how much has this cost me?"*, *"what has Claude spent?"*
@@ -16,8 +17,15 @@ nothing — and it never puts a key, or any part of one, in its answer or in the
 The key the voice agent talks to the model with cannot read billing: OpenAI's
 `/v1/organization/costs` wants an Admin key from
 [the org's admin-keys page](https://platform.openai.com/settings/organization/admin-keys),
-and Anthropic's cost report wants an `sk-ant-admin…` key. Set `OPENAI_ADMIN_KEY` (and/or
-`ANTHROPIC_ADMIN_KEY`). Left unset it falls back to the ordinary key and reports the 401 it
+and Anthropic's cost report wants an `sk-ant-admin…` key. `jarvis setup`'s billing section
+asks for them, or:
+
+```bash
+uv run jarvis config set OPENAI_ADMIN_KEY --stdin      # paste, then Ctrl-D
+uv run jarvis config set ANTHROPIC_ADMIN_KEY --stdin
+```
+
+Left unset it falls back to the ordinary key and reports the 401 it
 gets, which is a clearer answer than a tool that silently is not there.
 
 ## Which provider

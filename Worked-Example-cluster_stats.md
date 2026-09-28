@@ -25,15 +25,15 @@ registered and the voice prompt says nothing about clusters:
 
 | Setting | What it is | Default |
 |---|---|---|
-| `CLUSTERS` | JSON `{"name": "partition"}`. The name is the ssh host alias the guard is handed and the word you say; the partition is where the GPUs are. Both must be bare words (letters, digits, `_`, `.`, `-`), and names are matched lower-cased | `{}` — no tool |
+| `CLUSTERS` | JSON `{"name": "partition"}`, such as `{"mycluster": "gpu"}`. The name is the ssh host alias the guard is handed and the word you say; the partition is where the GPUs are. Both must be bare words (letters, digits, `_`, `.`, `-`), and names are matched lower-cased | `{}` — no tool |
 | `CLUSTER_SSH_GUARD` | the path to your guard script (its contract is below) | blank — no tool |
 | `CLUSTER_QUERY_TIMEOUT_S` | how long one cluster may take; they are all asked at once, so it is the whole wait inside the call | `20` |
 
-For example, in `.env`:
+For example, with a cluster whose ssh alias is `mycluster` and whose GPUs are in the `gpu`
+partition:
 
 ```bash
-CLUSTERS={"alpha": "gpu", "beta": "a100"}
-CLUSTER_SSH_GUARD=~/bin/cluster_ssh.sh
+uv run jarvis config set CLUSTERS '{"mycluster": "gpu"}' CLUSTER_SSH_GUARD ~/bin/cluster_ssh.sh
 ```
 
 List only the clusters you actually keep a login open to: one nobody keeps alive answers
