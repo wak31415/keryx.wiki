@@ -28,8 +28,8 @@ restart drops every call in progress.
 
 ## Nothing rings while you are already talking
 
-A confirmation that lands during a call is spoken into that call, if the call has given
-the PIN; otherwise it waits for the line to clear before it calls, and a line that stays
+A confirmation that lands during a call is spoken into that call if the call has proved
+something — the PIN, or a call Jarvis placed to your own number; otherwise it waits for the line to clear before it calls, and a line that stays
 busy is treated like a call that cannot be placed. If the call cannot be placed at all —
 Twilio down, no `PUBLIC_HOST`, the phone channel not running — the summary goes out as a
 text, but only with `SMS_ENABLED=true` (texting is off by default). If that fails, or
