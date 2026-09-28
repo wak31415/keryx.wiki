@@ -15,14 +15,13 @@ the subagents should have:
 - **`PATH`.** A service manager starts its units with a bare `PATH`, so the installer
   renders its own into them: subagents find what a terminal finds (nvm, Homebrew, conda,
   cargo, `~/.local/bin`…). **Re-run the installer after that changes.**
-- **Where the settings are.** The installer reads every setting through `jarvis config
-  get`, exactly as the service will, and renders `JARVIS_HOME` into the units so the service
-  reads the same store. The units log to `DATA_DIR/logs/` (`~/.jarvis/logs/` by default),
-  which is where `jarvis restart` reads them back from. **Re-run the installer after
-  changing `DATA_DIR` or `JARVIS_HOME`.**
+- **Where things are.** The installer asks `jarvis config path --shell`, exactly as the
+  service will resolve it, and renders `JARVIS_HOME` and the four `XDG_*_HOME` into the
+  units. They log to `STATE_DIR/logs/` (`~/.local/state/jarvis/logs/` by default), where
+  `jarvis restart` reads them back. **Re-run it after changing any of those directories.**
 
-An install made before the installers did either of these has a fixed `PATH` and logs to
-`~/.jarvis/logs/` whatever `DATA_DIR` says; re-running the installer brings it up to date.
+An install from before the XDG layout (`~/.jarvis`) will not start: run `uv run jarvis
+migrate` once from the checkout the service runs in, and it re-renders the units itself.
 
 ## Linux, systemd
 
@@ -35,8 +34,8 @@ This renders `ops/systemd/jarvis.service` (runs `uv run --project <repo> jarvis 
 into `~/.config/systemd/user/`, enables both, and turns on lingering with `loginctl
 enable-linger` so they keep running with nobody logged in and come back after a reboot.
 Both restart on failure. Unit stdout/stderr go to
-`DATA_DIR/logs/{jarvis,cloudflared}.{out,err}.log` (and `journalctl --user -u jarvis`);
-Jarvis's own log is `DATA_DIR/logs/jarvis.log` (10 MB × 5 rotated files).
+`STATE_DIR/logs/{jarvis,cloudflared}.{out,err}.log` (and `journalctl --user -u jarvis`);
+Jarvis's own log is `STATE_DIR/logs/jarvis.log` (10 MB × 5 rotated files).
 
 The installer stops early if the named tunnel does not exist yet and prints the three
 `cloudflared` commands that create it. `CLOUDFLARE_TUNNEL` names the tunnel (default
@@ -53,8 +52,8 @@ This renders `ops/launchd/dev.jarvis.agent.plist` (runs `uv run --project <repo>
 serve`) and `ops/launchd/dev.jarvis.tunnel.plist` (`ngrok http --domain=<PUBLIC_HOST>
 <PORT>`) into `~/Library/LaunchAgents/` and hands them to `launchctl bootstrap`. Both have
 `RunAtLoad` and `KeepAlive`, so they start at login and restart if they die. launchd's own
-stdout/stderr go to `DATA_DIR/logs/{jarvis,ngrok}.{out,err}.log`; Jarvis's own log is
-`DATA_DIR/logs/jarvis.log` (10 MB × 5 rotated files).
+stdout/stderr go to `STATE_DIR/logs/{jarvis,ngrok}.{out,err}.log`; Jarvis's own log is
+`STATE_DIR/logs/jarvis.log` (10 MB × 5 rotated files).
 
 The macOS tunnel agent runs **ngrok**, not cloudflared — a reserved ngrok domain needs no
 DNS zone, which is the right trade for a laptop, while the always-on Linux host uses
