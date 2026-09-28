@@ -2,29 +2,30 @@
 
 ## What is stored
 
-Everything Jarvis keeps lives under `DATA_DIR` (default `~/.jarvis`), which is created
-**mode 0700**, with the files below **0600**. The settings live beside it by default, in
-`JARVIS_HOME` (also `~/.jarvis`). `jarvis doctor` warns if something has
-loosened that. Nothing here is encrypted at rest, and nothing is deleted unless you ask.
+Four XDG directories, on Linux and macOS alike (`jarvis config path` prints them):
+`JARVIS_HOME` (`~/.config/jarvis` — keep it out of a dotfiles repository), `DATA_DIR`
+(`~/.local/share/jarvis`), `STATE_DIR` (`~/.local/state/jarvis`) and `CACHE_DIR`
+(`~/.cache/jarvis`, only what can be downloaded again). Each is **0700** and its files **0600**,
+which `jarvis doctor` checks; nothing is encrypted at rest or deleted unless you ask.
 
 | Path | What is in it |
 |---|---|
-| `config.toml`, `secrets.toml` | your settings, and every key and token (in `JARVIS_HOME`) |
-| `pin` | the phone PIN, written once — see [[Security Model]] |
-| `calls/<session_id>.log` | the full transcript of a call — every line you said and every line Jarvis said, with a spoken PIN written as `[PIN]`; its first line says whether the call began authorized, and a `--- authorized` line marks the PIN being accepted part-way |
-| `tasks.db` | every task: what you asked for, its status, and the spoken summary that came back |
-| `tasks/<id>.log` | a subagent's progress, tool by tool |
-| `tasks/<id>.md` | the written report a task produced |
-| `workspace/` | where a task with no project runs when `PROJECTS_ROOT` does not exist, and whatever it leaves there |
-| `memory.md` | what Jarvis carries between calls: a first draft from `jarvis memory seed` or `jarvis setup`, if you wrote one, then rewritten after each call that gave the PIN |
-| `projects/<name>.md` | project summaries `jarvis setup` drafted and you accepted, for repositories with no `.jarvis-brief.md` of their own |
-| `google_client_secret.json`, `gmail_token.json`, `google/` | your Google OAuth client, the read-only Gmail sign-in, and the agents' Google sign-in — only if you connected Google |
-| `codex/` | Codex's own login, when it signs in with `CODEX_API_KEY` |
-| `pin-failures.json` | wrong PINs across calls, and the lock they set — see [[Security Model]] |
-| `logs/*.log` | the server log, the service manager's stdout/stderr, and the restart watchdog's output |
-| `report_secret` | the HMAC key for `/reports/{id}` links, if `REPORT_SECRET` is unset |
-| `restart.json`, `running-version` | restart bookkeeping |
-| `approvals.sock`, `approvals/` | the approval bridge's socket, and its pending marker, kill switch and audit log |
+| `JARVIS_HOME/config.toml`, `secrets.toml` | your settings, and every key and token |
+| `JARVIS_HOME/pin` | the phone PIN, written once — see [[Security Model]] |
+| `JARVIS_HOME/google_client_secret.json` | your Google OAuth client, if you connected Google |
+| `DATA_DIR/calls/<session_id>.log` | the full transcript of a call — every line you said and every line Jarvis said, with a spoken PIN written as `[PIN]`; its first line says whether the call began authorized, and a `--- authorized` line marks the PIN being accepted part-way |
+| `DATA_DIR/tasks.db` | every task: what you asked for, its status, and the spoken summary that came back |
+| `DATA_DIR/tasks/<id>.log`, `.md` | a subagent's progress, tool by tool, and the written report it produced |
+| `DATA_DIR/workspace/` | where a task with no project runs when `PROJECTS_ROOT` does not exist, and whatever it leaves there |
+| `DATA_DIR/memory.md` | what Jarvis carries between calls: a first draft from `jarvis memory seed` or `jarvis setup`, if you wrote one, then rewritten after each call that gave the PIN |
+| `DATA_DIR/projects/<name>.md` | project summaries `jarvis setup` drafted and you accepted, for repositories with no `.jarvis-brief.md` of their own |
+| `DATA_DIR/gmail_token.json`, `google/` | the read-only Gmail sign-in, and the agents' Google sign-in |
+| `DATA_DIR/codex/` | Codex's own login, when it signs in with `CODEX_API_KEY` |
+| `DATA_DIR/pin-failures.json` | wrong PINs across calls, and the lock they set — see [[Security Model]] |
+| `DATA_DIR/report_secret` | the HMAC key for `/reports/{id}` links, if `REPORT_SECRET` is unset |
+| `STATE_DIR/logs/*.log` | the server log, the service manager's stdout/stderr, and the restart watchdog's output |
+| `STATE_DIR/restart.json`, `running-version` | restart bookkeeping |
+| `STATE_DIR/approvals.sock`, `approvals/` | the approval bridge's socket, and its pending marker, kill switch and audit log |
 
 **A PIN is never written down.** Keyed digits are never written anywhere: not to the log,
 not to the transcript, and not into the model's context. A PIN you *say* is heard by the
@@ -47,23 +48,22 @@ nothing reads it back: no memory update is written for it and `recall` skips it.
 
 Call audio and the conversation go to the **OpenAI Realtime API**, and so does the system
 prompt, which is re-sent on every call and carries `memory.md` and every project's brief —
-from the greeting once a PIN exists, or only after the PIN with `BRIEFING_BEFORE_PIN=false`. Both are bounded — a
-call reads 4,000 characters of memory, each brief is capped at 1,500 and all of them together
-at 6,000, with a brief past that left out whole and named in the log — and
-`jarvis memory seed` says how many characters they come to on this machine. Put nothing in either that you would
-not send there. The small factual questions the voice answers itself go to the OpenAI
-**Responses** API. Task text and
-whatever a subagent reads go to **Anthropic** through the Claude Agent SDK, or to **OpenAI**
-when the task runs on Codex. Phone audio and
-caller ID go through **Twilio**, and so do texts, if you turned them on with
-`SMS_ENABLED=true`. `send_to_slack`, and a subagent's messages and files through the Slack
-MCP server you name in `SLACK_MCP_SERVER`, go to **Slack**, but only when you ask. Gmail and
-Calendar work reaches **Google** through the Claude CLI's own connectors, or `workspace-mcp`
-if you turned it on; `check_email` reads Gmail read-only and summarises it with the `claude`
-CLI, so what it reads goes to Anthropic too. `check_billing`
-reads the provider's billing API, and `cluster_stats`, if you configured it, runs read-only
-Slurm commands on the clusters you named, over ssh through your own guard script. That is
-the whole list: there is no telemetry and no analytics of ours.
+from the greeting once a PIN exists, or only after the PIN with `BRIEFING_BEFORE_PIN=false`.
+Both are bounded — a call reads 4,000 characters of memory, each brief is capped at 1,500
+and all of them together at 6,000, with a brief past that left out whole and named in the
+log — and `jarvis memory seed` says how many characters they come to on this machine. Put
+nothing in either that you would not send there. The small factual questions the voice
+answers itself go to the OpenAI **Responses** API. Task text and whatever a subagent reads
+go to **Anthropic** through the Claude Agent SDK, or to **OpenAI** when the task runs on
+Codex. Phone audio and caller ID go through **Twilio**, and so do texts, if you turned them
+on with `SMS_ENABLED=true`. `send_to_slack`, and a subagent's messages and files through the
+Slack MCP server you name in `SLACK_MCP_SERVER`, go to **Slack**, but only when you ask.
+Gmail and Calendar work reaches **Google** through the Claude CLI's own connectors, or
+`workspace-mcp` if you turned it on; `check_email` reads Gmail read-only and summarises it
+with the `claude` CLI, so what it reads goes to Anthropic too. `check_billing` reads the
+provider's billing API, and `cluster_stats`, if you configured it, runs read-only Slurm
+commands on the clusters you named, over ssh through your own guard script. That is the
+whole list: there is no telemetry and no analytics of ours.
 
 ## Retention
 
@@ -97,10 +97,10 @@ it is, and `jarvis forget` reports how many it kept for that reason. Hearing som
 is recoverable; never hearing it is not. Internal housekeeping tasks and ones you cancelled
 are owed to nobody and go on schedule.
 
-`memory.md` is separate: `jarvis memory seed` can write a first one, a subagent rewrites it after
-every authorized call, and it is bounded on disk as soon as that subagent stops, so it does not grow without limit even
-though nothing prunes it. `uv run jarvis memory` prints it, and it is plain markdown you can
-edit by hand — the next update merges around whatever is there.
+`memory.md` is separate: `jarvis memory seed` can write a first one, a subagent rewrites it
+after every authorized call, and it is bounded on disk as soon as that subagent stops, so it
+does not grow without limit even though nothing prunes it. `uv run jarvis memory` prints it,
+and it is plain markdown you can edit by hand — the next update merges around it.
 
 ---
 
