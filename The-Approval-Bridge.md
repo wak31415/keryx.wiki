@@ -1,13 +1,11 @@
 # The approval bridge
 
-Everything else in Jarvis carries a result *outwards* from work you asked for. This one
-runs the other way. A Claude Code session on your own screen has stopped and is asking
-*you* something — "may I run this?", "which of these three?" — and you are not at the
-keyboard. Five minutes later, Jarvis rings you about it, reads the question out, and lets
-you answer on the keypad.
+The approval bridge lets you respond by phone when Claude Code is waiting for input and
+you are away from the keyboard. After five minutes, Jarvis calls you, reads the question,
+and accepts your answer through the keypad.
 
-It is optional, it is off on any machine that never installs the hook, and every way it
-can go wrong ends with the prompt sitting on your screen exactly as it would have anyway.
+This feature is optional and remains disabled until you install its hook. If the bridge
+fails, the original prompt stays on screen and no action is taken.
 
 ```mermaid
 sequenceDiagram
@@ -33,9 +31,8 @@ sequenceDiagram
     end
 ```
 
-Every branch that is not step 7 ends the same way — the hook prints nothing and the prompt
-waits on your screen. That is the whole safety story, and the rest of this page is why each
-step is where it is.
+Unless the keypad response reaches step 7, the hook returns no answer and the prompt
+continues waiting on screen. The sections below explain the safeguards at each step.
 
 ## Installing it
 
@@ -50,12 +47,11 @@ leaving any hooks you already have alone. It writes `STATE_DIR` as the service
 resolves it (`jarvis config path`) into the hook's command, so run it again if you move that. Nothing else is needed:
 `APPROVALS_ENABLED` defaults to on, and Jarvis binds the socket when it starts.
 
-It is a copy, not a link, so that a checkout several agents are editing cannot change the
-hook under a live session. The price is that **you re-run the installer after pulling a
-change to `scripts/claude_hooks/`**. An out-of-date copy is not trusted: Jarvis refuses
-any request from a hook that does not say whether it trimmed that request, logs a warning
-that names the installer, and the prompt waits on your screen, the same as with no bridge
-at all.
+The installer copies the hook instead of linking it, preventing edits in a working checkout
+from changing an active session. **Run the installer again after pulling changes to
+`scripts/claude_hooks/`.** Jarvis rejects requests from outdated hooks that do not report
+whether they trimmed the request. It logs a warning, and the original prompt continues
+waiting on screen.
 
 ## Why a Unix socket and never an HTTP route
 
@@ -66,20 +62,18 @@ instead, which is unreachable through the tunnel by construction — and filesys
 the right authorization for something whose only legitimate client is a process already
 running as you.
 
-## `policy.py` is an allowlist, and it is the primary control
+## Command policy
 
 A `PermissionRequest` hook that returns `allow` appears to skip the CLI's own re-check of
-`permissions.deny`, so nothing downstream is protecting you: whatever `classify` calls
-eligible is exactly what a keypad digit can run. So it is an allowlist, it starts small, and
-a blunt denylist (`.env`, `.ssh/`, `sudo`, `curl`, key-shaped strings, …) wins over all of
-it. Anything not explicitly named comes back ineligible, the hook says nothing, and the
-prompt just waits on your screen as it always did. **Widening the list widens what a
-phone keypad can execute**, and the rule is to say why in the commit.
+`permissions.deny`, so `policy.py` is the primary control for keypad approvals. It uses a
+small allowlist plus a denylist for items such as `.env`, `.ssh/`, `sudo`, `curl`, and
+key-like strings. Anything not explicitly allowed remains on screen for manual approval.
+**Adding to the allowlist expands what the phone keypad can execute.** Document the reason
+for every addition.
 
-The threat it is built against is not you. It is text that reaches a Claude Code session
-while you are away, such as an issue, a pull request or a web page, and talks the session
-into asking for something. Everything below is there so that what you hear on the phone
-is the whole of what will run.
+This protects against untrusted text in issues, pull requests, or web pages influencing a
+Claude Code session while you are away. The policy ensures that the phone reads the full
+command that will run.
 
 ### It decides on exactly what will run, or not at all
 
@@ -146,31 +140,26 @@ permissions and starts `.mcp.json` servers on its own. The one exception is
 `.claude/worktrees/<name>/…`, where Claude Code keeps its worktrees. The source files in a
 worktree are ordinary, but the worktree's own `.git` and `.claude` are still refused.
 
-## The keypad decides, never the transcription
+## Keypad confirmation
 
-The voice model's `answer_approval` tool cannot answer anything — the most it does is read
-the question out and put a menu in its own mouth. `ApprovalBroker.digit` is the only thing
-in Jarvis that can approve a tool call, and an unrecognised key re-asks rather than
-agreeing. It is reachable only from a call that has proved something: one that has given
-the PIN, or the escalation call itself, which Jarvis placed to your own number — reaching
-that phone means holding it, so the digit needs no PIN first (see [[Security Model]]). If
-you want the PIN on that call while a menu is up, press `*` to give the keypad to the PIN
-and `*` again to hand it back. A television in the background cannot press a key.
+The voice model's `answer_approval` tool can only read the question and present the menu.
+`ApprovalBroker.digit` is the only component that can approve a tool call. Unrecognized
+keys cause the menu to repeat rather than approve an action. Approval is available only on
+a call authorized by the PIN or on the escalation call Jarvis placed to your number (see
+[[Security Model]]). To enter the PIN while an approval menu is active, press `*` to switch
+the keypad to PIN entry, then press `*` again to return to the menu.
 
-## Failure is always "do nothing"
+## Failure behavior
 
 Broker down, socket missing, Twilio broken, call unanswered, malformed reply, hook crash:
-every one of them ends with the hook printing nothing, which leaves the ordinary on-screen
-prompt exactly as it is. There is no path through this code where an error approves
-something. Answering at the keyboard always wins, and a prompt that arrives while you are
-already on a call that could answer it is announced into that call rather than ringing
-you a second time. A call that has proved nothing is never told; the bridge rings you
-instead.
+all of these leave the prompt unchanged on screen. Errors never approve an action.
+Keyboard input takes priority. If an eligible prompt arrives during an authorized call,
+Jarvis announces it in that call instead of placing a second one; otherwise it calls you
+separately.
 
-Pending is a fact to be re-checked rather than assumed. The hook is not killed when you
-answer at the keyboard, so `PostToolUse`, `PermissionDenied`, `Stop` and `SessionEnd` all
-cancel the escalation, and whether a prompt is still pending is read again before dialling
-and again before any verdict is applied.
+The bridge verifies that a prompt is still pending before it calls and again before it
+applies a response. `PostToolUse`, `PermissionDenied`, `Stop`, and `SessionEnd` cancel
+the escalation when you have already handled the prompt at the keyboard.
 
 ## Turning it off
 
@@ -181,11 +170,10 @@ uv run jarvis approvals --disable    # kill switch, effective on the next prompt
 uv run jarvis approvals --enable
 ```
 
-The switch is a file rather than a setting, deliberately: it is re-read on every request,
-so it needs no restart — and it still works when the thing you want to stop is the thing
-you would otherwise have to ask about. `jarvis config set APPROVALS_ENABLED false` turns the
-whole bridge off at startup instead, and then the socket is never bound, which is exactly what the hook
-finds on a machine that never opted in.
+The kill switch is stored in a file and checked on every request, so disabling it does not
+require a restart. `jarvis config set APPROVALS_ENABLED false` disables the bridge at
+startup instead. In that mode Jarvis does not create the approval socket, which is also the
+default behavior on machines where the hook was never installed.
 
 ## Tuning
 
@@ -203,6 +191,5 @@ Quiet hours are the *host's* local time, compared against a naive `datetime.now(
 
 ---
 
-The rulings above are held in the repository's `CLAUDE.md` under *The approval bridge runs
-the other way*. Where this page and that file disagree, the file is right and this page is
-a bug.
+The authoritative design decisions are in the repository's `CLAUDE.md` under *The
+approval bridge runs the other way*. Please report any discrepancy in this page.

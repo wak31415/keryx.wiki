@@ -6,16 +6,15 @@ Start with:
 uv run jarvis doctor        # --json for machine-readable output
 ```
 
-It checks where the configuration lives (and whether an older install awaits `jarvis migrate`),
-the OpenAI key, each enabled coding agent and its sign-in, the Twilio settings, that Twilio
-signatures are validated, `PUBLIC_HOST`, a tunnel binary (`cloudflared` or `ngrok`), the
-caller allowlist, the PIN and where it came from, which service unit supervises Jarvis (see
-[[Assumptions and Deployments]]), and that `DATA_DIR` is writable. The security checks look
-at where secrets live: that they are readable by you alone (`--fix` tightens them and does
-nothing else), outside a git work tree, not written into `config.toml` by hand, and that no
-protected setting has been unlocked. The rest are about what Jarvis knows and offers: your
-name, the memory, `PROJECTS_ROOT`, Google, `check_email`, `cluster_stats` and
-`send_to_slack` — and, when one is half-configured, which half is missing.
+This checks the configuration location, migration status, OpenAI key, coding-agent
+sign-ins, Twilio settings and signature validation, `PUBLIC_HOST`, tunnel software,
+caller allowlist, PIN, service manager, and whether `DATA_DIR` is writable. It also checks
+that secrets are readable only by you, stored outside a Git working tree, and absent from
+`config.toml`. The `--fix` option only tightens secret-file permissions.
+
+Additional checks cover your name, memory, `PROJECTS_ROOT`, Google integration,
+`check_email`, `cluster_stats`, and `send_to_slack`. For partially configured features,
+`doctor` identifies what is missing.
 
 `✅` is fine, `○` is optional and not set up, `⚠️` narrows what Jarvis can do, `❌` means it
 will not work — and only `❌` makes the command exit non-zero. It is safe to run before

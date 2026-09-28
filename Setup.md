@@ -1,9 +1,9 @@
 # Setting Jarvis up
 
-You need Python 3.12, [uv](https://docs.astral.sh/uv/), an OpenAI API key with Realtime
-access, and a coding agent to do the work: Claude Code or Codex, signed in with a
-subscription or an API key ([agents](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/agents.md)). Phone calls work on macOS or Linux and need
-Twilio and a tunnel (Cloudflare Tunnel or ngrok).
+Before installing Jarvis, you need Python 3.12, [uv](https://docs.astral.sh/uv/), an OpenAI
+API key with Realtime access, and either Claude Code or Codex. Sign in to the coding agent
+with a subscription or API key. Phone access works on macOS and Linux and also requires
+Twilio and a tunnel through Cloudflare Tunnel or ngrok.
 
 ```bash
 git clone https://github.com/wak31415/jarvis-voice-agent.git
@@ -17,38 +17,38 @@ uv run jarvis setup
 
 ## What `jarvis setup` asks
 
-It asks only for what is still missing, and saves as it goes:
+`jarvis setup` saves each answer and skips anything already configured. It covers:
 
-- the OpenAI key, which it checks with OpenAI before keeping it;
-- which coding agent does the work, and its sign-in (it skips an agent that is already
+- your OpenAI key, which it verifies before saving;
+- the coding agent that handles tasks and its sign-in, unless that agent is already
   signed in);
-- your name, your numbers and the phone PIN;
-- then the optional sections: Twilio, Google, Slack, billing, a first memory, short
-  summaries of your projects, and the background service.
+- your name, phone numbers, and PIN;
+- optional integrations and features: Twilio, Google, Slack, billing, initial memory,
+  project summaries, and the background service.
 
-Run it again at any time. It walks what is left, or everything with `--all`.
-`uv run jarvis doctor` says what is still missing.
+Run it again at any time to complete missing sections, or use `--all` to review everything.
+`uv run jarvis doctor` reports what remains.
 
-**Having a coding agent set Jarvis up?** Point it at
-`uv run jarvis setup --agent-instructions`. Every step is a `jarvis config`, `jarvis auth` or
-`jarvis memory` command it can run, and it hands you `jarvis setup` for what only you can do.
-Claude Code users can copy `skills/jarvis-setup` into `~/.claude/skills/` to get the same
-thing as a skill.
+To have a coding agent help with setup, give it the output of
+`uv run jarvis setup --agent-instructions`. The agent can run the `jarvis config`,
+`jarvis auth`, and `jarvis memory` commands, then direct you to `jarvis setup` for steps
+that require your input. Claude Code users can also copy `skills/jarvis-setup` into
 
 ## Phone
 
-`jarvis setup`'s phone section does all of it. It checks your Twilio credentials and lists
-your numbers, then walks you through the tunnel
-([Cloudflare Tunnel](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/tunnel.md) on Linux, ngrok on macOS). Last,
-it shows you both addresses and asks before pointing the number's webhooks at
-`https://<PUBLIC_HOST>/twilio/voice` and `/twilio/status`. Step by step:
-[Twilio](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/twilio.md).
+The phone section verifies your Twilio credentials, lists your numbers, and guides you
+through tunnel setup: [Cloudflare Tunnel](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/tunnel.md)
+on Linux or ngrok on macOS. Before updating the number's webhooks, it shows you the voice
+and status URLs and asks for confirmation. See the
+[Twilio guide](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/twilio.md)
+for detailed instructions.
 
-Then run it:
+To run Jarvis:
 
 - `scripts/dev.sh` starts the server and the tunnel in a terminal;
 - `scripts/install-systemd.sh` (Linux) or `scripts/install-launchd.sh` (macOS) installs them
-  as a background service ([[Running as a Service]]). Setup offers this too.
+  as a background service. The setup flow can also do this for you. See
+  [[Running as a Service]].
 
 Texting is off until you turn it on (`SMS_ENABLED`), since many Twilio accounts can't send
 SMS in every region.
@@ -59,34 +59,34 @@ branch.
 
 ## The PIN
 
-If no PIN is set, the first call may key one in, once. It is then written to
-`~/.config/jarvis/pin`, and nothing in Jarvis can change it
+If you do not set a PIN during setup, the first caller can create one by entering it twice.
+Jarvis stores it in `~/.config/jarvis/pin`, and the running service cannot change it
 ([SECURITY.md](https://github.com/wak31415/jarvis-voice-agent/blob/main/SECURITY.md#setting-the-first-pin-on-the-first-call)). Only `jarvis setup`
-at your keyboard can replace it.
+at the keyboard can replace an existing PIN.
 
 ## Google
 
-Google is optional and also set up from `jarvis setup`. You make one Google Cloud client of
-your own ([the steps](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/google.md)). Then a read-only Gmail sign-in
-lets Jarvis answer questions about your email on a call. A second, optional sign-in lets
-agents send mail and manage your calendar. Codex needs that second one to use Gmail and
-Calendar at all.
+Google integration is optional. First create a Google Cloud client by following the
+[Google setup guide](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/google.md).
+A read-only Gmail sign-in lets Jarvis answer email questions during a call. A separate
+optional sign-in lets agents send email and manage your calendar; Codex requires it for
+all Gmail and Calendar access.
 
 ## Settings
 
 `uv run jarvis config list` shows every setting and where its value came from.
-`jarvis config set KEY VALUE` changes one. A secret goes in with `--stdin`, so it never lands
-in your shell history. [`configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md) describes every key.
+`jarvis config set KEY VALUE` changes a setting. Use `--stdin` for secrets so they do not
+appear in shell history. [`configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
+describes every key.
 
-Jarvis can change a few of its own settings when you ask on a call: its voice, how long it
-waits before answering, which model does the work. It cannot touch anything else.
-Credentials, who may call, the PIN and every other line of defence are protected.
-`jarvis config lock KEY` and `unlock KEY` change which of the rest it may write.
+During an authorized call, Jarvis can change a limited set of settings, including its
+voice, turn-taking behavior, and task model. Credentials, caller access, the PIN, and other
+security-sensitive settings are protected. Use `jarvis config lock KEY` or
+`jarvis config unlock KEY` to control which additional settings Jarvis may change.
 
 ## Where Jarvis keeps its files
 
-Jarvis keeps its files where uv, gh and git keep theirs, on Linux and macOS alike, and
-honours each `XDG_*_HOME`. `uv run jarvis config path` prints them all:
+Jarvis follows the XDG directory layout on Linux and macOS and honors each `XDG_*_HOME`
 
 | Directory | What is in it |
 |---|---|

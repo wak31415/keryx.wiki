@@ -1,12 +1,11 @@
 # Command line reference
 
-`uv run jarvis --help` lists these, and `jarvis <command> --help` gives every flag; this
-page says what each one is *for*. `uv run jarvis --version` prints the installed version.
-Everything that only reads — `tasks`, `memory`, `doctor`, `approvals`, `restart --status`,
-`config list|get` — goes at the store and the data directory directly, so it works whether
-or not the server is running. Those commands print their answer and nothing else: the
-service's `INFO` log lines are held back (warnings still show, and `LOG_LEVEL=DEBUG` still
-shows everything). Exit codes are 0 done, 1 refused or failing, 2 a wrong command line.
+`uv run jarvis --help` lists the available commands, and `jarvis <command> --help` lists
+the flags for a command. `uv run jarvis --version` prints the installed version. Read-only
+commands such as `tasks`, `memory`, `doctor`, `approvals`, `restart --status`, and
+`config list|get` access stored data directly, so they work even when the server is
+stopped. They suppress `INFO` logs but still show warnings; `LOG_LEVEL=DEBUG` shows all
+logs. Exit codes are 0 for success, 1 for failure or refusal, and 2 for invalid usage.
 
 ## Setting up
 
@@ -17,10 +16,10 @@ uv run jarvis setup --agent-instructions      # the command-line path, for a cod
 ```
 
 `jarvis setup` needs a terminal. It reads `doctor`'s checks to decide what is left, saves
-each answer as it goes, and remembers which optional sections you have already walked. The
-one thing it writes outside the machine, the Twilio webhooks, comes after it shows you both
-addresses and you say yes. A coding agent uses the commands below instead, and hands you
-`jarvis setup` for the parts only you can do: browser sign-ins, the PIN and the webhooks.
+each answer as it goes, and remembers which optional sections you have completed. Before it
+updates the Twilio webhooks, it shows you both addresses and asks for confirmation. A coding
+agent can handle the command-line steps, but browser sign-ins, the PIN, and webhook approval
+still require you.
 
 ## Settings
 
@@ -91,11 +90,10 @@ uv run jarvis tasks list --internal           # also show Jarvis's own housekeep
 uv run jarvis tasks show 12                   # every field, plus the written report
 ```
 
-The `TOLD` column is the one worth knowing about. It is `NO` until Jarvis has actually
-*said* the result out loud, and a task that has not been told rides at the top of the next
-call's digest and survives any retention prune however old it is. `--internal` reveals the
-tasks Jarvis dispatched for itself — today, the per-call memory update — which are hidden
-from the spoken lists, the digest, `recall`, the daily cap and the notifier.
+The `TOLD` column remains `NO` until Jarvis has spoken the result. Untold results appear
+at the top of the next call's digest and are excluded from retention pruning. `--internal`
+shows Jarvis's housekeeping tasks, such as per-call memory updates. These tasks are omitted
+from spoken lists, the digest, `recall`, the daily cap, and notifications.
 
 ## What Jarvis remembers
 
@@ -107,18 +105,16 @@ printf '%s\n' "…" "…" | uv run jarvis memory seed --file - --json
 uv run jarvis memory seed --file facts.txt --force   # replace a memory that has something in it
 ```
 
-A realtime session starts blank, so a new Jarvis knows nothing about you until an authorized
-call has ended and the memory update has written something down. `memory seed` is the
-shortcut, and `jarvis setup`'s *About you* section runs it for you: it writes your facts
-under *Standing facts* in `DATA_DIR/memory.md`, readable by you alone, and reports what every
-call will carry — the memory, the project briefs and the skills. It exits 1, writing
-nothing, when the memory already has something in it (unless `--force`) or the result is
-longer than the 4,000 characters a call reads. What Jarvis calls you is `OWNER_NAME`, set
-with `jarvis config set OWNER_NAME …` or `jarvis setup`; blank is "the owner".
+A new installation has no personal context until an authorized call finishes and updates
+the memory. To add context immediately, use `memory seed` or the *About you* section of
+`jarvis setup`. This writes facts under *Standing facts* in `DATA_DIR/memory.md` and
+reports the memory, project briefs, and skills that calls will receive. The command exits
+with status 1 without changing the file if memory already exists (unless you use `--force`)
+or if the result exceeds the 4,000-character call limit. Set `OWNER_NAME` with
+`jarvis config set OWNER_NAME …` or `jarvis setup`; the default is "the owner".
 
-After that the memory keeps itself: a subagent rewrites it after every call that gave the
-PIN, and it is read back at the top of the next one. It is plain markdown and safe to edit
-by hand; the next update merges around whatever is there.
+After each call authorized with the PIN, a subagent updates the memory for the next call.
+The file is plain Markdown and can be edited by hand; later updates preserve manual edits.
 
 ## Restarting
 

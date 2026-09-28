@@ -1,13 +1,12 @@
 # Running as a service
 
-`uv run jarvis serve` in a terminal is fine for trying it out, and it is a supported mode
-in its own right — but it dies with the terminal, it does not come back after a reboot, and
-a restart refuses to work because nothing would start the process again.
-For a number you actually phone, install it under the platform's service manager.
+`uv run jarvis serve` is suitable for local testing, but the process stops with the
+terminal and does not return after a reboot. It also cannot restart itself without a
+service manager. For regular use, install Jarvis as a system service.
 
 Both installers render a template from `ops/` into the user's own service directory, and
-`jarvis setup` offers to run the right one. They are idempotent: re-running one is how you
-pick up a change to the template.
+`jarvis setup` offers to run the appropriate installer. You can safely run an installer
+again to apply template changes.
 
 Two things are taken from where you run the installer, so run it from the shell whose tools
 the subagents should have:
@@ -55,9 +54,9 @@ serve`) and `ops/launchd/dev.jarvis.tunnel.plist` (`ngrok http --domain=<PUBLIC_
 stdout/stderr go to `STATE_DIR/logs/{jarvis,ngrok}.{out,err}.log`; Jarvis's own log is
 `STATE_DIR/logs/jarvis.log` (10 MB × 5 rotated files).
 
-The macOS tunnel agent runs **ngrok**, not cloudflared — a reserved ngrok domain needs no
-DNS zone, which is the right trade for a laptop, while the always-on Linux host uses
-cloudflared. The installer will not run without `ngrok` on `PATH`. Set it up once:
+The macOS tunnel agent uses **ngrok**, while the Linux service uses cloudflared. A reserved
+ngrok domain does not require a DNS zone, which simplifies setup on a laptop. The installer
+requires `ngrok` on `PATH`. Set it up once:
 
 ```bash
 brew install ngrok
@@ -70,8 +69,8 @@ then reserve a domain in the ngrok dashboard and set it with
 either platform. `jarvis doctor` accepts whichever tunnel binary it finds.
 
 Set `SERVICE_UNIT` if you rename the agent label, which defaults to `dev.jarvis.agent`.
-Installs made before 2026-09-02 used other labels; the installer boots those out on sight,
-so re-running it or `--uninstall` cleans them up.
+Installs made before 2026-09-02 used other labels. Re-running the installer, or using
+`--uninstall`, removes those older entries.
 
 ## Which unit a restart talks to
 

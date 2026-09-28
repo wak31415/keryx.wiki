@@ -2,11 +2,12 @@
 
 ## What is stored
 
-Four XDG directories, on Linux and macOS alike (`jarvis config path` prints them):
-`JARVIS_HOME` (`~/.config/jarvis` — keep it out of a dotfiles repository), `DATA_DIR`
-(`~/.local/share/jarvis`), `STATE_DIR` (`~/.local/state/jarvis`) and `CACHE_DIR`
-(`~/.cache/jarvis`, only what can be downloaded again). Each is **0700** and its files **0600**,
-which `jarvis doctor` checks; nothing is encrypted at rest or deleted unless you ask.
+Jarvis uses four XDG directories on both Linux and macOS. Run `jarvis config path` to see
+their current locations: `JARVIS_HOME` (`~/.config/jarvis`), `DATA_DIR`
+(`~/.local/share/jarvis`), `STATE_DIR` (`~/.local/state/jarvis`), and `CACHE_DIR`
+(`~/.cache/jarvis`). Keep `JARVIS_HOME` out of dotfiles repositories. Directories use
+mode **0700** and files use **0600**, which `jarvis doctor` verifies. Data is not encrypted
+at rest. By default, it is not deleted automatically.
 
 | Path | What is in it |
 |---|---|
@@ -41,8 +42,8 @@ call-back opens with — but the files themselves are unchanged. To remove them:
 uv run jarvis forget --transcripts-only --older-than 0   # every transcript, asks first
 ```
 
-A call that never gave the PIN keeps its transcript (it is the record of what was tried), but
-nothing reads it back: no memory update is written for it and `recall` skips it.
+A call that never provided the PIN still keeps its transcript, but Jarvis does not use it
+for memory updates or include it in `recall`.
 
 ## What leaves the machine
 
@@ -62,14 +63,14 @@ Gmail and Calendar work reaches **Google** through the Claude CLI's own connecto
 `workspace-mcp` if you turned it on; `check_email` reads Gmail read-only and summarises it
 with the `claude` CLI, so what it reads goes to Anthropic too. `check_billing` reads the
 provider's billing API, and `cluster_stats`, if you configured it, runs read-only Slurm
-commands on the clusters you named, over ssh through your own guard script. That is the
-whole list: there is no telemetry and no analytics of ours.
+commands on the clusters you named, over ssh through your own guard script. Jarvis does not
+send separate telemetry or analytics.
 
 ## Retention
 
-Nothing is deleted by default. `jarvis.log` rotates; transcripts, task rows, task logs and
-task reports accumulate for as long as the install lives, which is the right default for a
-personal assistant and the wrong one for a machine you are about to hand on.
+Nothing is deleted by default. `jarvis.log` rotates, but transcripts, task rows, task logs,
+and task reports remain until you configure retention or delete them. Clear this data
+before transferring the machine to someone else.
 
 Two settings turn it on, independently, and `0` (the default) means *keep everything*:
 
@@ -90,12 +91,10 @@ uv run jarvis forget --transcripts-only --older-than 7
 `--older-than 0` really does mean everything, and none of it is undoable.
 `--transcripts-only` and `--tasks-only` are mutually exclusive.
 
-**One thing is never deleted, by either path: a finished task you have not been told about
-yet.** `reported_at` — stamped only when Jarvis has actually *said* the result out loud —
-is the only record that you heard it, so an unreported task survives any prune however old
-it is, and `jarvis forget` reports how many it kept for that reason. Hearing something late
-is recoverable; never hearing it is not. Internal housekeeping tasks and ones you cancelled
-are owed to nobody and go on schedule.
+Finished tasks remain until Jarvis has spoken their results. The `reported_at` timestamp
+records when that happened, so tasks without it are excluded from all pruning.
+`jarvis forget` reports how many tasks it retained for this reason. Internal housekeeping
+tasks and cancelled tasks follow the normal retention schedule.
 
 `memory.md` is separate: `jarvis memory seed` can write a first one, a subagent rewrites it
 after every authorized call, and it is bounded on disk as soon as that subagent stops, so it
@@ -104,5 +103,5 @@ and it is plain markdown you can edit by hand — the next update merges around 
 
 ---
 
-Held in the repository's `CLAUDE.md` under *Continuity is three pieces*, *Trust has three
-levels* and *Storage follows XDG*, and in `SECURITY.md` under *Where secrets live*.
+See the repository's `CLAUDE.md` sections *Continuity is three pieces*, *Trust has three
+levels*, and *Storage follows XDG*, plus `SECURITY.md` under *Where secrets live*.

@@ -1,10 +1,10 @@
 # Security model
 
-Jarvis puts a phone number in front of a shell that runs as you. Most of what follows
-falls out of that one sentence. The threat model of record, and what is in scope for a
-report, is
+Jarvis accepts requests by phone and can run commands with your user permissions. This
+page summarizes the resulting security model. For the authoritative threat model and
+reporting scope, see
 [`SECURITY.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/SECURITY.md); this
-page is the working summary.
+page provides a practical overview.
 
 - **The subagents run as you.** Claude runs with `permission_mode="bypassPermissions"` and
   Codex with its sandbox off, so a task has your full user access to files, repos, and the
@@ -29,7 +29,7 @@ page is the working summary.
 
 ## Three levels of trust
 
-A call has one of three, and every tool asks for "at least this much":
+Each call has one of three trust levels. Tools require a minimum level:
 
 | Level | What earns it | What it adds |
 |---|---|---|
@@ -40,18 +40,17 @@ A call has one of three, and every tool asks for "at least this much":
 **The PIN is the line between reading and acting.** With `BRIEFING_BEFORE_PIN` on (the
 default) a call opens knowing what Jarvis knows: results you have not heard, the memory,
 your project names and briefs, and your installed skills, and `list_tasks`,
-`get_task_status`, `get_task_result` and `list_projects` answer without the PIN. Gating
-those reads bought nothing against the attacker who matters — someone with your machine
-already has `~/.config/jarvis` — and charged a keypad entry to every call. The accepted cost is
-that a caller who spoofs your number hears it. `BRIEFING_BEFORE_PIN=false` holds all of it
-back until the PIN, and puts those four tools back behind it.
+`get_task_status`, `get_task_result`, and `list_projects` answer without the PIN. This
+avoids requiring a PIN for read-only calls, but someone who spoofs an allowed caller ID
+could hear that information. Set `BRIEFING_BEFORE_PIN=false` to require the PIN before
+sharing the briefing or enabling those four tools.
 
-**Until a PIN exists, none of it is read out**, whatever the setting says: with no keypad
-entry to trade against, an allowed caller would hear the memory on every call for ever.
+**Until a PIN exists, none of this information is read aloud**, regardless of the
+`BRIEFING_BEFORE_PIN` setting.
 
 **`recall` stays behind the PIN.** The briefing is bounded and curated — `jarvis memory`
 shows it and you can prune it. `recall` is an unbounded search the caller steers, over every
-transcript Jarvis has written, and it is the one thing on the phone a spoofer could mine.
+transcript Jarvis has written, which makes it unsuitable for access before authentication.
 
 **Possession is a call Jarvis dialled, proved by a token.** The single-use stream token
 Jarvis mints for its own outbound call records that it placed the call and which number it
@@ -65,10 +64,9 @@ wants one keypress earlier in the same call. When a menu and the PIN both want t
 press **`*`** to give it to the PIN and `*` again to hand it back; `*` is never part of a
 PIN or a menu option. Saying the PIN out loud always works too.
 
-**Nothing an unauthorized call does outlives it.** No memory update runs for a call that
-never gave the PIN, so it can read the memory and never rewrite it: hearing what Jarvis
-believes is recoverable, editing it is not. Its transcript is kept as the record of what
-was tried, and `recall` never reads it back.
+**Unauthorized calls cannot change memory.** Jarvis does not run a memory update for a
+call that never provided the PIN. It keeps the transcript for auditing, but excludes it
+from `recall`.
 
 Five tools answer at every level whatever the setting: `check_billing` and
 `cluster_stats`, which read nothing of yours and change nothing; `web_search`; and
@@ -101,14 +99,12 @@ arrives afterwards. **Across calls**, every wrong PIN is counted in
 | `PIN_LOCKOUT_MINUTES` | 60 | how long PIN entry stays locked |
 
 While it is locked every PIN is refused, the right one included, and nothing resets the
-count early — so a guesser gets about one guess an hour. You are told once, into a call that
-has given the PIN, on Slack if it is set up, and by text only with `SMS_ENABLED` on. **The
-price** is that anyone who can spoof your number can keep your PIN locked; that is
-deliberate, because a lock can be waited out and a guessed PIN cannot be taken back. If the
-alert was not you, see
+count early. Jarvis sends one alert during an authorized call, through Slack if configured,
+and by text when `SMS_ENABLED` is on. Someone who can spoof your number can repeatedly
+trigger the lockout, but cannot use it to bypass the PIN. If the alert was not you, see
 [PIN and brute force](https://github.com/wak31415/jarvis-voice-agent/blob/main/SECURITY.md#pin-and-brute-force)
-for what to do. At most `MAX_PHONE_SESSIONS` (2) calls run at once, which caps parallel
-guessing as well as the bill.
+for recommended steps. At most `MAX_PHONE_SESSIONS` (2) calls run at once, limiting both
+parallel guesses and call costs.
 
 ## What Jarvis may change about itself
 
@@ -140,5 +136,5 @@ repository's **Security** tab → *Report a vulnerability*.
 
 ---
 
-Held in the repository's `SECURITY.md`, and in its `CLAUDE.md` under *Trust has three
-levels*.
+See the repository's `SECURITY.md` and the `CLAUDE.md` section *Trust has three levels*
+for the authoritative security policy.

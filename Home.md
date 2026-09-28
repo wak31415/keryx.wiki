@@ -1,27 +1,23 @@
 # Jarvis
 
-A personal voice agent you can phone. Call a Twilio number and talk to it: small things are
-answered on the spot, and anything that is real work is handed to a coding agent (Claude
-Code or Codex) running on your own machine, which reports back minutes later — into the
-call if you are still on it, or by calling you back if you are not. Talking to it locally
-on a Mac, with no phone, is in development on the
+A personal voice agent you can reach by phone. Jarvis answers simple questions during the
+call and sends larger tasks to Claude Code or Codex on your machine. If the task finishes
+after you hang up, Jarvis can call you back with the result. Local, phone-free access on a
+Mac is in development on the
 [`feat/local-wakeword`](https://github.com/wak31415/jarvis-voice-agent/tree/feat/local-wakeword)
 branch and is not part of `main`.
 
-This wiki is the **manual**. The
-[README](https://github.com/wak31415/jarvis-voice-agent) is the front door: what it is, what
-it adds, and a four-command quick start. Everything longer than a front door should carry
-lives here.
+Use this wiki for setup, configuration, security, and troubleshooting. For a project
+overview, installation quick start, and guide to writing tools, see the
+[README](https://github.com/wak31415/jarvis-voice-agent).
 
-Three things about it that are easy to get wrong:
+Before you begin:
 
-- **This wiki is user documentation, not the rulings of record.** Where a page explains why
-  something is the way it is, the authority is the repository's `CLAUDE.md` and
-  `SECURITY.md`, and the pages here cite the section rather than replacing it. If the two
-  disagree, the repository is right and the page is a bug — please report it.
-- **A wiki is a separate git repository**, so none of this arrives with a `git clone` of
-  the project. Everything a checkout needs to be self-contained — `CLAUDE.md`,
-  `CONTRIBUTING.md`, `SECURITY.md` — is in the repository itself.
+- **The repository is authoritative.** For design and security decisions, refer to
+  `CLAUDE.md` and `SECURITY.md`. Please report any discrepancy in the wiki.
+- **The wiki is stored separately from the main repository.** It is not included when you
+  clone the project. The repository contains `CLAUDE.md`, `CONTRIBUTING.md`, and
+  `SECURITY.md`.
 - **It describes a single-tenant service you run on your own machine against your own API
   keys.** Nothing is published to PyPI or any other index. See
   [[Assumptions and Deployments]] before you deploy it anywhere shared.
@@ -33,6 +29,7 @@ agent doing it for you starts from `uv run jarvis setup --agent-instructions`. S
 live in `~/.config/jarvis/config.toml` and `secrets.toml`, and
 [`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
 describes every one. `uv run jarvis doctor` says what is left.
+
 **[[Setup]]** walks through all of it: the phone, the PIN, Google, where Jarvis keeps its
 files, upgrading from `~/.jarvis`, and what it costs.
 
@@ -59,20 +56,19 @@ files, upgrading from `~/.jarvis`, and what it costs.
 - **[[Assumptions and Deployments]]** — the single-owner model and the other places one
   person's deployment shows through.
 
-## Subsystems in depth
+## Tools and advanced features
 
-- **[[The Approval Bridge]]** — the one part of Jarvis that runs *inwards*: a Claude Code
-  prompt on your own screen that rings your phone when you are not at the keyboard.
+- **[[The Approval Bridge]]** — respond by phone when Claude Code needs approval and you
+  are away from the keyboard.
 - **[[Worked Example check_billing|Worked-Example-check_billing]]** — a read-only API tool,
   end to end, as a template for writing your own.
 - **[[Worked Example cluster_stats|Worked-Example-cluster_stats]]** — a tool that has to
-  reach outside the machine safely, off until you configure it. The ssh-guard section is
-  worth reading even if you have no cluster.
+  reach outside the machine safely. It remains off until you configure it.
 
 ## Corrections
 
-Corrections are welcome, especially about setup being wrong or a page lying: please
+Corrections are welcome, especially for inaccurate setup instructions. Please
 [open an issue](https://github.com/wak31415/jarvis-voice-agent/issues) in the repository.
-The two rules that are not negotiable are in `CONTRIBUTING.md` there: no network or
-hardware in a test, and rulings live in `CLAUDE.md`. A security problem is not an
-issue — use the repository's **Security** tab → *Report a vulnerability*.
+Contributor requirements are documented in `CONTRIBUTING.md`. To report a security issue,
+use the repository's **Security** tab and select *Report a vulnerability* instead of
+opening a public issue.

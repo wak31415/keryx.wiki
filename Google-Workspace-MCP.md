@@ -1,8 +1,8 @@
 # Google Workspace MCP
 
-Everything Google in Jarvis is optional, and it is two separate things that share one
-Google Cloud client of your own. `jarvis setup`'s Google section does both; this page is
-the command-line path and what each one is for.
+Google integration is optional and has two parts that share your Google Cloud client.
+The Google section in `jarvis setup` configures both; the commands below let you configure
+them separately.
 
 - **Email answers on a call** (`check_email`). A read-only Gmail sign-in lets the voice
   model answer "anything from the bank today?" itself, in about five seconds, rather than
@@ -15,9 +15,9 @@ the command-line path and what each one is for.
 
 ## The Google Cloud client
 
-Make it once, in about five minutes: the steps are in
+Create the client by following
 [`src/jarvis/setup/guides/google.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/google.md),
-which `jarvis setup` shows you as well. Publish the app "In production", or the sign-in
+which `jarvis setup` also links to. Publish the app "In production", or the sign-in
 stops working after seven days. Hand the downloaded JSON to the first sign-in with
 `--client-file`; Jarvis copies it to `JARVIS_HOME/google_client_secret.json`, readable by you
 alone, and uses it from then on.

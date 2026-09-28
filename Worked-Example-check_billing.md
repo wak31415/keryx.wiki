@@ -1,10 +1,10 @@
 # Worked example: `check_billing`
 
-One of the two example tools in the tree. Read it for the shape — a read-only API call, a
-payload written to be spoken, and every failure turned into a sentence rather than an
-exception — and then write the one *you* want.
+This example shows how to build a read-only API tool with responses designed for speech.
+It also demonstrates how to convert expected failures into useful messages instead of
+raising exceptions.
 [`docs/tools.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/tools.md#writing-your-own)
-has the steps; this page is the finished article to compare them against.
+explains the implementation steps.
 
 *"What's the bill this month?"*, *"how much has this cost me?"*, *"what has Claude spent?"*
 — the voice model answers these itself with the **`check_billing`** tool rather than
@@ -25,8 +25,8 @@ uv run jarvis config set OPENAI_ADMIN_KEY --stdin      # paste, then Ctrl-D
 uv run jarvis config set ANTHROPIC_ADMIN_KEY --stdin
 ```
 
-Left unset it falls back to the ordinary key and reports the 401 it
-gets, which is a clearer answer than a tool that silently is not there.
+If an admin key is not set, the tool tries the standard key and reports the resulting 401
+error rather than hiding the tool.
 
 ## Which provider
 
@@ -88,15 +88,15 @@ Logs carry the key as `sk-admin…CRET` — first eight characters and last four
 details are reduced to the status code, because a provider's 401 body can quote the key
 back at you.
 
-## The two arithmetic traps
+## Provider-specific units
 
-Worth knowing if you copy this shape against another provider. Anthropic's amounts are
-decimal strings **in cents**, so `"123.45"` USD is `$1.2345` and has to be divided by a
-hundred; OpenAI's `amount.value` is a float already in dollars. The two providers do not
-agree, and a hundred-fold error read out loud as money is the worst thing this feature can
-do. There is a test named after it.
+If you adapt this tool for another provider, check the billing units carefully. Anthropic's
+amounts are decimal strings **in cents**, so `"123.45"` USD is `$1.2345` after division
+by 100. OpenAI's `amount.value` is already a float in dollars. The two providers do not
+agree, and a hundred-fold error in a spoken currency amount is a serious failure. A test
+covers this conversion.
 
 ---
 
-The rulings are in the repository's `CLAUDE.md` under *Billing reads, and only reads*, and
-the endpoints at the top of `src/jarvis/integrations/billing.py`.
+Implementation details are in the repository's `CLAUDE.md` under *Billing reads, and only
+reads* and at the top of `src/jarvis/integrations/billing.py`.

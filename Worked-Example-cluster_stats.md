@@ -1,9 +1,8 @@
 # Worked example: `cluster_stats`
 
-The second example tool. It reads Slurm clusters, which may well not be your problem, and
-it is off until you configure it. It is here because it is the best illustration in the
-tree of a tool that has to reach *outside* the machine safely — the ssh-guard section below
-is the part worth reading even if you have no cluster at all.
+This example reads Slurm cluster status and remains disabled until you configure it. It is
+also a useful reference for tools that must access another machine safely; the SSH guard
+design applies beyond Slurm.
 
 *"What's free on the cluster?"*, *"Am I still running?"*, *"How busy is the cluster?"*,
 *"How long has my job got left?"* — the voice model answers these itself with the
@@ -36,10 +35,10 @@ partition:
 uv run jarvis config set CLUSTERS '{"mycluster": "gpu"}' CLUSTER_SSH_GUARD ~/bin/cluster_ssh.sh
 ```
 
-List only the clusters you actually keep a login open to: one nobody keeps alive answers
-every question with "expired". Settings are read when `jarvis serve` starts, so the tool
-appears after the next restart. `jarvis doctor` says whether it is offered, and when only
-one of the two settings is in place — or the guard is not a file — which part is missing.
+List only clusters where you maintain an active login; otherwise every query returns
+"expired". Jarvis reads these settings at startup, so restart it after making changes.
+`jarvis doctor` reports whether the tool is available and identifies missing or invalid
+configuration.
 
 ## Read-only by construction
 
@@ -71,7 +70,7 @@ The guard's contract, if you are writing one:
   telling you the login expired, it should stay quiet when it sees that: you are on the
   phone, which is where the sentence belongs.
 
-## Idle, planned and down are three numbers, not one
+## GPU availability
 
 The free-GPU count already excludes GPUs that are `down` and GPUs that backfill has
 `planned` for a queued job, and those are reported separately rather than folded in; the
@@ -104,6 +103,6 @@ approve the second factor; the next question answers normally.
 
 ---
 
-Its settings are in the repository's `docs/configuration.md`, and the rulings in its
-`CLAUDE.md` under *Cluster stats read, and only read*. The guard's contract
-is also in the docstring of `src/jarvis/integrations/cluster.py`.
+Settings are documented in `docs/configuration.md`. Additional details are in `CLAUDE.md`
+under *Cluster stats read, and only read* and in the docstring of
+`src/jarvis/integrations/cluster.py`.
