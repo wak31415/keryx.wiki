@@ -31,7 +31,7 @@ live in `~/.config/jarvis/config.toml` and `secrets.toml`, and
 describes every one. `uv run jarvis doctor` says what is left.
 
 **[[Setup]]** walks through all of it: the phone, the PIN, Google, where Jarvis keeps its
-files, upgrading from `~/.jarvis`, and what it costs.
+files, and what it costs.
 
 ## Running it
 

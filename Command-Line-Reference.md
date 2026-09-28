@@ -40,9 +40,7 @@ Plain settings go to `JARVIS_HOME/config.toml` and every secret to `secrets.toml
 (`~/.config/jarvis` unless the `JARVIS_HOME` environment variable moves it), both readable by
 you alone. A secret is refused as a command-line value, where `ps` and your shell history
 would keep it. The process environment wins over both; nothing is read from the working
-directory. **Upgrading from `~/.jarvis` or a checkout `.env`?** `serve` refuses until
-`jarvis migrate` has run once: it stops the service, moves everything, re-renders the unit
-and the approval hook, and starts it again, deleting nothing (`~/.jarvis` is renamed aside).
+directory.
 [`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
 lists every setting. The PIN is not a setting: `jarvis setup` or the first call sets it
 (see [[Security Model]]).

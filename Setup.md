@@ -98,14 +98,6 @@ Jarvis follows the XDG directory layout on Linux and macOS and honors each `XDG_
 Every directory is readable by you alone. `~/.config/jarvis` holds `secrets.toml` and `pin`,
 so keep it out of a dotfiles repository.
 
-## Upgrading from `~/.jarvis` or a `.env`
-
-Jarvis no longer reads either, and `jarvis serve` will not start while either is still
-there. `uv run jarvis migrate --dry-run` shows what would move. `uv run jarvis migrate`
-moves it: it stops the service, re-renders it and the approval hook, and starts it again.
-Nothing is deleted. The old directory is renamed `~/.jarvis.migrated-<date>` with whatever
-was left in it.
-
 ## Costs
 
 Voice calls incur OpenAI API charges. Coding-agent tasks count against your Claude or

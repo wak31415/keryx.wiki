@@ -19,9 +19,6 @@ the subagents should have:
   units. They log to `STATE_DIR/logs/` (`~/.local/state/jarvis/logs/` by default), where
   `jarvis restart` reads them back. **Re-run it after changing any of those directories.**
 
-An install from before the XDG layout (`~/.jarvis`) will not start: run `uv run jarvis
-migrate` once from the checkout the service runs in, and it re-renders the units itself.
-
 ## Linux, systemd
 
 ```bash

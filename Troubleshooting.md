@@ -69,9 +69,6 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   `CLUSTER_SSH_GUARD` (with the guard on disk) for one, `SLACK_BOT_TOKEN` and
   `SLACK_CHANNEL_ID`, or a `SLACK_MCP_SERVER` whose own config carries them, for the other.
   Settings are read at startup, so restart after changing them.
-- **`jarvis serve` refuses: `~/.jarvis still holds Jarvis's files`, or a `.env` "is
-  configuration Jarvis no longer reads"** — an install from before the XDG layout. Run
-  `uv run jarvis migrate --dry-run` to see the plan, then `uv run jarvis migrate` once.
 - **A setting you changed has no effect** — `jarvis config list` shows where each value
   comes from. The process environment (a unit's `Environment=`, say) wins over the store.
 - **Work is refused on the phone** — you have not given the PIN on this call. Before it, a
