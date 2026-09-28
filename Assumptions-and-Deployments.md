@@ -8,7 +8,7 @@ are worth knowing before you deploy it.
   call you; blank is "the owner"), one `ALLOWED_CALLERS` list, one PIN, one `~/.jarvis`, one
   memory, one Slack DM, one set of API keys. A second person who can call the number and
   knows the PIN is not a second user — they are you.
-- **The subagents run as you**, with `permission_mode="bypassPermissions"`. "Who can reach
+- **The subagents run as you**, with Claude's `bypassPermissions` or Codex's sandbox off. "Who can reach
   Jarvis" is "who can run commands on this machine". Do not put it on a host you share.
 - **Quiet hours are the host's local time.** `APPROVAL_QUIET_HOURS` is compared against a
   naive `datetime.now()`, so `23:00-07:00` means eleven at night *where the machine is*. On
@@ -33,12 +33,13 @@ are worth knowing before you deploy it.
 - **`git` is optional decoration.** Version reporting (`git describe`) is how a restart
   confirmation says what was running before and after. Without `git` on `PATH`, or outside
   a checkout, that degrades to "unknown" and nothing else changes. `jarvis doctor` says so.
-- **Linux runs the phone channel only.** openWakeWord needs `tflite-runtime`, which has no
-  cp312 wheel, so a Linux host serves with `--no-wakeword`; a plain `jarvis serve` there
-  says so in one line and serves the phone channel alone. macOS runs both.
+- **The phone is the only channel on `main`**, on macOS and Linux alike. Talking to Jarvis
+  locally on a Mac is in development on
+  [`feat/local-wakeword`](https://github.com/wak31415/jarvis-voice-agent/tree/feat/local-wakeword)
+  and is not part of `main`.
 - **The service sees the `PATH` of the shell you installed it from.** A service manager
   starts units with a bare `PATH`, so the installers render the installing shell's into
-  them, and log under the `DATA_DIR` that `.env` names. Install from the shell whose tools
+  them, and log under the `DATA_DIR` your settings name. Install from the shell whose tools
   the subagents should have, and re-run the installer after either changes. See
   [[Running as a Service]].
 - **The phone channel needs a public hostname you control** — a Cloudflare-routed name for
