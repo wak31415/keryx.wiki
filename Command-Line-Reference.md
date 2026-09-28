@@ -31,23 +31,26 @@ uv run jarvis config set OWNER_NAME "Sam" SMS_ENABLED false
 uv run jarvis config set TWILIO_AUTH_TOKEN --stdin   # a secret: from stdin…
 uv run jarvis config set OPENAI_API_KEY --from-env OPENAI_API_KEY   # …or a variable
 uv run jarvis config unset KEY…                      # back to the default
-uv run jarvis config path                            # where the files are
-uv run jarvis config import-env [PATH]               # move a legacy .env into the store
+uv run jarvis config path [--shell]                  # every directory; --shell for eval
+uv run jarvis config import-env [PATH]               # move one old .env into the store
 uv run jarvis config lock KEY | unlock KEY           # what the running service may change
+uv run jarvis migrate [--dry-run] [--yes]            # move an older install to the XDG layout
 ```
 
-Plain settings go to `JARVIS_HOME/config.toml` and every secret to `secrets.toml` beside
-it (`~/.jarvis` unless the `JARVIS_HOME` environment variable says otherwise), both readable
-by you alone. A secret is refused as a command-line value, where `ps` and your shell history
-would keep it. The process environment still wins over both files, and a legacy `.env` in
-the working directory is still read, never written, until `import-env` moves it in.
+Plain settings go to `JARVIS_HOME/config.toml` and every secret to `secrets.toml` beside it
+(`~/.config/jarvis` unless the `JARVIS_HOME` environment variable moves it), both readable by
+you alone. A secret is refused as a command-line value, where `ps` and your shell history
+would keep it. The process environment wins over both; nothing is read from the working
+directory. **Upgrading from `~/.jarvis` or a checkout `.env`?** `serve` refuses until
+`jarvis migrate` has run once: it stops the service, moves everything, re-renders the unit
+and the approval hook, and starts it again, deleting nothing (`~/.jarvis` is renamed aside).
 [`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
 lists every setting. The PIN is not a setting: `jarvis setup` or the first call sets it
 (see [[Security Model]]).
 
 Run inside a Jarvis task, `config set` acts as the running service and may change only a
-service-writable key; `import-env`, `lock`, `unlock`, `auth login`, `memory seed` and
-`setup` refuse outright there.
+service-writable key; `import-env`, `migrate`, `lock`, `unlock`, `auth login`, `memory
+seed` and `setup` refuse outright there.
 
 ## Sign-ins
 
@@ -72,14 +75,11 @@ uv run jarvis serve --host 0.0.0.0 --port 9000   # override HOST and PORT
 ```
 
 `jarvis serve` refuses to start the phone channel with `DEBUG_SKIP_TWILIO_VALIDATION` on
-while `PUBLIC_HOST` is set — see [[Security Model]]. Talking locally on a Mac is in
-development on
-[`feat/local-wakeword`](https://github.com/wak31415/jarvis-voice-agent/tree/feat/local-wakeword)
-and is not part of `main`.
+while `PUBLIC_HOST` is set — see [[Security Model]].
 
 `scripts/dev.sh` runs the Cloudflare tunnel and `jarvis serve` together, logging the tunnel
-to `.cloudflared.log` and passing any extra flags through. For a machine that should be up
-without a terminal, see [[Running as a Service]].
+to `STATE_DIR/logs/cloudflared.log` and passing any extra flags through. For a machine that
+should be up without a terminal, see [[Running as a Service]].
 
 ## Tasks
 
