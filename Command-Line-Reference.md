@@ -1,31 +1,85 @@
 # Command line reference
 
-`uv run jarvis --help` lists these; this page says what each one is *for*, and
-`uv run jarvis --version` prints the installed version. Everything that only reads —
-`tasks`, `memory`, `doctor`, `approvals`, `restart --status` — goes at the SQLite store and
-the data directory directly, so it works whether or not the server is running. Those
-commands print their answer and nothing else: the service's `INFO` log lines are held back
-(warnings still show, and `LOG_LEVEL=DEBUG` still shows everything).
+`uv run jarvis --help` lists these, and `jarvis <command> --help` gives every flag; this
+page says what each one is *for*. `uv run jarvis --version` prints the installed version.
+Everything that only reads — `tasks`, `memory`, `doctor`, `approvals`, `restart --status`,
+`config list|get` — goes at the store and the data directory directly, so it works whether
+or not the server is running. Those commands print their answer and nothing else: the
+service's `INFO` log lines are held back (warnings still show, and `LOG_LEVEL=DEBUG` still
+shows everything). Exit codes are 0 done, 1 refused or failing, 2 a wrong command line.
+
+## Setting up
+
+```bash
+uv run jarvis setup                           # walk only what is still missing
+uv run jarvis setup --all                     # walk every section, and ask again about what is set
+uv run jarvis setup --agent-instructions      # the command-line path, for a coding agent
+```
+
+`jarvis setup` needs a terminal. It reads `doctor`'s checks to decide what is left, saves
+each answer as it goes, and remembers which optional sections you have already walked. The
+one thing it writes outside the machine, the Twilio webhooks, comes after it shows you both
+addresses and you say yes. A coding agent uses the commands below instead, and hands you
+`jarvis setup` for the parts only you can do: browser sign-ins, the PIN and the webhooks.
+
+## Settings
+
+```bash
+uv run jarvis config list [--json] [--group phone]   # every setting, where it comes from
+uv run jarvis config get PUBLIC_HOST [--shell]       # never prints a secret
+uv run jarvis config set OWNER_NAME "Sam" SMS_ENABLED false
+uv run jarvis config set TWILIO_AUTH_TOKEN --stdin   # a secret: from stdin…
+uv run jarvis config set OPENAI_API_KEY --from-env OPENAI_API_KEY   # …or a variable
+uv run jarvis config unset KEY…                      # back to the default
+uv run jarvis config path                            # where the files are
+uv run jarvis config import-env [PATH]               # move a legacy .env into the store
+uv run jarvis config lock KEY | unlock KEY           # what the running service may change
+```
+
+Plain settings go to `JARVIS_HOME/config.toml` and every secret to `secrets.toml` beside
+it (`~/.jarvis` unless the `JARVIS_HOME` environment variable says otherwise), both readable
+by you alone. A secret is refused as a command-line value, where `ps` and your shell history
+would keep it. The process environment still wins over both files, and a legacy `.env` in
+the working directory is still read, never written, until `import-env` moves it in.
+[`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
+lists every setting. The PIN is not a setting: `jarvis setup` or the first call sets it
+(see [[Security Model]]).
+
+Run inside a Jarvis task, `config set` acts as the running service and may change only a
+service-writable key; `import-env`, `lock`, `unlock`, `auth login`, `memory seed` and
+`setup` refuse outright there.
+
+## Sign-ins
+
+```bash
+uv run jarvis auth status [--json] [--smoke]   # every sign-in; --smoke runs one real task per agent
+uv run jarvis auth login claude                # or codex; --headless on a machine with no browser
+uv run jarvis auth login gmail --client-file ~/Downloads/client_secret.json
+uv run jarvis auth login gmail --callback-url 'http://localhost:1/?…'
+uv run jarvis auth login google-workspace
+```
+
+`gmail` is two steps: the first prints a link to open on any device, and the second takes
+the address the browser landed on. See [[Google Workspace MCP]] for what each Google
+sign-in is for.
 
 ## Running the agent
 
 ```bash
-uv run jarvis serve                  # phone server + "hey jarvis" listener
-uv run jarvis serve --no-phone       # local wake word only
-uv run jarvis serve --no-wakeword    # phone only (no mic needed)
-uv run jarvis serve --fake-agents    # scripted subagents: no Claude tokens spent
-uv run jarvis serve --host 0.0.0.0 --port 9000   # override HOST/PORT from .env
+uv run jarvis serve                  # the phone server
+uv run jarvis serve --fake-agents    # scripted subagents: no agent tokens spent
+uv run jarvis serve --host 0.0.0.0 --port 9000   # override HOST and PORT
 ```
 
-On Linux there is no wake word to run, and `jarvis serve` says so in one line
-(`the wake word needs macOS; serving the phone channel only`) and serves the phone channel
-alone; `--no-wakeword` just skips the line. `jarvis serve` refuses to start the phone
-channel with `DEBUG_SKIP_TWILIO_VALIDATION` on while `PUBLIC_HOST` is set — see
-[[Security Model]].
+`jarvis serve` refuses to start the phone channel with `DEBUG_SKIP_TWILIO_VALIDATION` on
+while `PUBLIC_HOST` is set — see [[Security Model]]. Talking locally on a Mac is in
+development on
+[`feat/local-wakeword`](https://github.com/wak31415/jarvis-voice-agent/tree/feat/local-wakeword)
+and is not part of `main`.
 
-`scripts/dev.sh` runs the tunnel and `jarvis serve --no-wakeword` together, logging the
-tunnel to `.cloudflared.log` and passing any extra flags through. For a machine that should
-be up without a terminal, see [[Running as a Service]].
+`scripts/dev.sh` runs the Cloudflare tunnel and `jarvis serve` together, logging the tunnel
+to `.cloudflared.log` and passing any extra flags through. For a machine that should be up
+without a terminal, see [[Running as a Service]].
 
 ## Tasks
 
@@ -43,54 +97,28 @@ call's digest and survives any retention prune however old it is. `--internal` r
 tasks Jarvis dispatched for itself — today, the per-call memory update — which are hidden
 from the spoken lists, the digest, `recall`, the daily cap and the notifier.
 
-`jarvis tasks` reads the SQLite store directly rather than asking the service, so it works
-while Jarvis is running and equally well when it is not — which is exactly when you tend to
-want it.
-
-## Teaching Jarvis about you
+## What Jarvis remembers
 
 ```bash
-uv run jarvis init                                  # asks what to call you, and a few facts
-uv run jarvis init --name "<name>" --fact "…" --fact "…" --yes
-uv run jarvis init --from facts.txt --yes           # one fact per line; - reads stdin
-uv run jarvis init --force                          # replace a memory that has something in it
-uv run jarvis memory                                # print what Jarvis carries between calls
-uv run jarvis memory --path                         # just say where the file is
+uv run jarvis memory                          # print what Jarvis carries between calls
+uv run jarvis memory --path                   # just say where the file is
+uv run jarvis memory seed --file facts.txt    # one standing fact per line
+printf '%s\n' "…" "…" | uv run jarvis memory seed --file - --json
+uv run jarvis memory seed --file facts.txt --force   # replace a memory that has something in it
 ```
 
 A realtime session starts blank, so a new Jarvis knows nothing about you until an authorized
-call has ended and the memory update has written something down. `jarvis init` is the
-shortcut. It asks what to call you — unless `--name` is given or `OWNER_NAME` is already set
-— and then a few things worth knowing, one per line, until a blank line: what you do, what
-keeps coming up, how you like to be answered. `--fact` (repeatable) and `--from FILE` give
-them without the questions; `--from -` reads standard input and so needs `--yes`, which asks
-nothing at all.
-
-It shows you the document a call will read — `# What Jarvis knows about <name>`, your facts
-under *Standing facts*, and empty *Ongoing threads* and *Recent calls* — and, once you
-confirm, writes it to `DATA_DIR/memory.md`, readable by you alone. It writes nothing when
-there are no facts, and refuses, exiting non-zero, when:
-
-- **the memory already has something in it.** What calls have written down is worth more
-  than a first draft; `--force` replaces it anyway.
-- **the document is longer than the 4,000 characters a call reads.** Shorten it and run it
-  again.
-
-**It never edits `.env`.** When the name is new it prints the `OWNER_NAME=` line for you to
-add. With `OWNER_NAME` blank, the prompts call you "the owner".
-
-It ends with what every call will carry on this machine: the projects root (and, when it does
-not exist, where a task with no project starts instead), how many projects there are and
-which have a `.jarvis-brief.md`, how many characters of briefs and memory are sent to the
-realtime provider on every call, how many skills are installed, and a reminder that the
-subagents read `~/.claude/CLAUDE.md` instead — their map of your world belongs there.
+call has ended and the memory update has written something down. `memory seed` is the
+shortcut, and `jarvis setup`'s *About you* section runs it for you: it writes your facts
+under *Standing facts* in `DATA_DIR/memory.md`, readable by you alone, and reports what every
+call will carry — the memory, the project briefs and the skills. It exits 1, writing
+nothing, when the memory already has something in it (unless `--force`) or the result is
+longer than the 4,000 characters a call reads. What Jarvis calls you is `OWNER_NAME`, set
+with `jarvis config set OWNER_NAME …` or `jarvis setup`; blank is "the owner".
 
 After that the memory keeps itself: a subagent rewrites it after every call that gave the
-PIN (or came in on the wake word), and it is read back at the top of the next one — on the
-phone, once the PIN is in. It is plain markdown and safe to edit by hand; the next update
-merges around whatever is there. The README's
-[Teaching Jarvis about you](https://github.com/wak31415/jarvis-voice-agent#teaching-jarvis-about-you)
-covers the memory, project briefs and `~/.claude/CLAUDE.md` together.
+PIN, and it is read back at the top of the next one. It is plain markdown and safe to edit
+by hand; the next update merges around whatever is there.
 
 ## Restarting
 
@@ -128,22 +156,20 @@ uv run jarvis forget --tasks-only --older-than 90
 `--tasks-only` are mutually exclusive. A finished task you have not been told about yet is
 never deleted by either path — see [[Data and Retention]].
 
-## Diagnostics and setup
+## Diagnostics
 
 ```bash
 uv run jarvis doctor                          # is this machine set up?
-uv run jarvis doctor --no-mic                 # skip the microphone probe (headless)
-uv run jarvis download-models                 # macOS only: the openWakeWord "hey jarvis" model
-uv run jarvis setup-google                    # only with GOOGLE_WORKSPACE_MCP=true
-uv run jarvis loopback --wav sample.wav       # one session from a WAV, no mic needed
-uv run jarvis loopback --wav sample.wav --out reply.wav --tail-seconds 8
+uv run jarvis doctor --json                   # every check, with its section and state
+uv run jarvis doctor --fix                    # tighten secret files to owner-only, nothing else
+uv run jarvis loopback --wav sample.wav       # one session from a WAV file
 ```
 
-`doctor` exits non-zero only on a hard failure, so it is usable in a check script. Besides
-whether Jarvis can run, it says what it knows and offers: the owner's name, the memory, the
-projects root, and whether `cluster_stats` and `send_to_slack` are offered.
-`loopback` is the dev harness for the provider without a microphone: it plays a 16-bit WAV
-at the model and writes the reply audio out.
+`doctor` exits non-zero only on a hard failure, so it is usable in a check script. Each
+check carries the `jarvis setup` section that would fix it and a state — `ok`, `missing`
+(nothing configured yet) or `failed` (configured and not working). `loopback` is the dev
+harness for the realtime provider: it plays a 16-bit WAV at the model and can write the
+reply audio out with `--out`.
 
 ## Related
 
