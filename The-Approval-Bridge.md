@@ -26,7 +26,7 @@ sequenceDiagram
     else five minutes pass
         J->>J: classify() — allowlist, denylist,<br/>quiet hours, rate limit
         J->>P: rings, reads it out, offers a menu
-        P->>J: PIN, then one keypad digit
+        P->>J: one keypad digit
         J->>J: is it still pending?
         J-->>H: the verdict
         H-->>CC: allow or deny
@@ -47,7 +47,7 @@ scripts/install-claude-hook.sh --uninstall  # take it out again
 The installer copies `scripts/claude_hooks/jarvis_approval.py` into `~/.claude/hooks/` and
 merges the hook entries into `~/.claude/settings.json`, backing the file up first and
 leaving any hooks you already have alone. It points the hook at `DATA_DIR` as the service
-resolves it from `.env`, so run it again if you move that. Nothing else is needed:
+resolves it (`jarvis config get DATA_DIR`), so run it again if you move that. Nothing else is needed:
 `APPROVALS_ENABLED` defaults to on, and Jarvis binds the socket when it starts.
 
 It is a copy, not a link, so that a checkout several agents are editing cannot change the
@@ -150,9 +150,12 @@ worktree are ordinary, but the worktree's own `.git` and `.claude` are still ref
 
 The voice model's `answer_approval` tool cannot answer anything — the most it does is read
 the question out and put a menu in its own mouth. `ApprovalBroker.digit` is the only thing
-in Jarvis that can approve a tool call, it is reachable only after the PIN, and an
-unrecognised key re-asks rather than agreeing. A television in the background cannot press
-a key.
+in Jarvis that can approve a tool call, and an unrecognised key re-asks rather than
+agreeing. It is reachable only from a call that has proved something: one that has given
+the PIN, or the escalation call itself, which Jarvis placed to your own number — reaching
+that phone means holding it, so the digit needs no PIN first (see [[Security Model]]). If
+you want the PIN on that call while a menu is up, press `*` to give the keypad to the PIN
+and `*` again to hand it back. A television in the background cannot press a key.
 
 ## Failure is always "do nothing"
 
@@ -160,8 +163,9 @@ Broker down, socket missing, Twilio broken, call unanswered, malformed reply, ho
 every one of them ends with the hook printing nothing, which leaves the ordinary on-screen
 prompt exactly as it is. There is no path through this code where an error approves
 something. Answering at the keyboard always wins, and a prompt that arrives while you are
-already on the phone, past the PIN, is announced into that call rather than ringing you a
-second time. A call that has not given the PIN is never told; the bridge rings you instead.
+already on a call that could answer it is announced into that call rather than ringing
+you a second time. A call that has proved nothing is never told; the bridge rings you
+instead.
 
 Pending is a fact to be re-checked rather than assumed. The hook is not killed when you
 answer at the keyboard, so `PostToolUse`, `PermissionDenied`, `Stop` and `SessionEnd` all
@@ -179,8 +183,8 @@ uv run jarvis approvals --enable
 
 The switch is a file rather than a setting, deliberately: it is re-read on every request,
 so it needs no restart — and it still works when the thing you want to stop is the thing
-you would otherwise have to ask about. `APPROVALS_ENABLED=false` turns the whole bridge off
-at startup instead, and then the socket is never bound, which is exactly what the hook
+you would otherwise have to ask about. `jarvis config set APPROVALS_ENABLED false` turns the
+whole bridge off at startup instead, and then the socket is never bound, which is exactly what the hook
 finds on a machine that never opted in.
 
 ## Tuning
