@@ -19,7 +19,7 @@ Make it once, in about five minutes: the steps are in
 [`src/jarvis/setup/guides/google.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/google.md),
 which `jarvis setup` shows you as well. Publish the app "In production", or the sign-in
 stops working after seven days. Hand the downloaded JSON to the first sign-in with
-`--client-file`; Jarvis copies it to `DATA_DIR/google_client_secret.json`, readable by you
+`--client-file`; Jarvis copies it to `JARVIS_HOME/google_client_secret.json`, readable by you
 alone, and uses it from then on.
 
 ## Email answers: `jarvis auth login gmail`

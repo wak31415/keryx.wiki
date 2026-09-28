@@ -5,7 +5,7 @@ oversights are that decision showing through. None of them is hard to change; al
 are worth knowing before you deploy it.
 
 - **One owner.** There is no multi-user model anywhere: one `OWNER_NAME` (what the prompts
-  call you; blank is "the owner"), one `ALLOWED_CALLERS` list, one PIN, one `~/.jarvis`, one
+  call you; blank is "the owner"), one `ALLOWED_CALLERS` list, one PIN, one `~/.config/jarvis`, one
   memory, one Slack DM, one set of API keys. A second person who can call the number and
   knows the PIN is not a second user — they are you.
 - **The subagents run as you**, with Claude's `bypassPermissions` or Codex's sandbox off. "Who can reach
@@ -39,9 +39,9 @@ are worth knowing before you deploy it.
   and is not part of `main`.
 - **The service sees the `PATH` of the shell you installed it from.** A service manager
   starts units with a bare `PATH`, so the installers render the installing shell's into
-  them, and log under the `DATA_DIR` your settings name. Install from the shell whose tools
-  the subagents should have, and re-run the installer after either changes. See
-  [[Running as a Service]].
+  them, with the directories Jarvis resolves, and log under `STATE_DIR`. Install from the
+  shell whose tools the subagents should have, and re-run the installer after either
+  changes. See [[Running as a Service]].
 - **The phone channel needs a public hostname you control** — a Cloudflare-routed name for
   `cloudflared` (the Linux installer and `scripts/dev.sh`), or a reserved ngrok domain (the
   macOS installer). Twilio has to be able to reach the webhook, and the webhook URL has to

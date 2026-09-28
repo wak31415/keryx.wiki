@@ -45,7 +45,7 @@ case you are in; [[Running as a Service]] has how the unit is found, and
 
 ## "Did it load the change" is answered from a stamp, not from `git`
 
-The confirmation reads the running version out of `DATA_DIR/running-version`, stamped at
+The confirmation reads the running version out of `STATE_DIR/running-version`, stamped at
 the top of `jarvis serve`, rather than asking `git describe` at the moment the restart is
 requested. The checkout moves under a running process, and the normal order — edit, commit,
 ask for the restart — puts the new commit on disk before the question is put, so a
@@ -72,8 +72,8 @@ The call is what still works with texting off, and it is what Jarvis tells you t
 when you ask for the restart: a text with texting on, a call with it off.
 
 Beyond that, `Restart=always` / `KeepAlive` is what brings the service back. If the call
-never comes, `systemctl --user status jarvis` and `DATA_DIR/logs/jarvis.log`
-(`~/.jarvis/logs/` by default) are the place to look.
+never comes, `systemctl --user status jarvis` and `STATE_DIR/logs/jarvis.log`
+(`~/.local/state/jarvis/logs/` by default) are the place to look.
 
 ## A restart command that "fails" with -15
 

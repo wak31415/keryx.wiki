@@ -31,7 +31,7 @@ Three things about it that are easy to get wrong:
 
 `uv run jarvis setup` asks for only what is still missing and saves as it goes; a coding
 agent doing it for you starts from `uv run jarvis setup --agent-instructions`. Settings
-live in `~/.jarvis/config.toml` and `secrets.toml`, and
+live in `~/.config/jarvis/config.toml` and `secrets.toml`, and
 [`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
 describes every one. `uv run jarvis doctor` says what is left.
 

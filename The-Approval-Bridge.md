@@ -46,8 +46,8 @@ scripts/install-claude-hook.sh --uninstall  # take it out again
 
 The installer copies `scripts/claude_hooks/jarvis_approval.py` into `~/.claude/hooks/` and
 merges the hook entries into `~/.claude/settings.json`, backing the file up first and
-leaving any hooks you already have alone. It points the hook at `DATA_DIR` as the service
-resolves it (`jarvis config get DATA_DIR`), so run it again if you move that. Nothing else is needed:
+leaving any hooks you already have alone. It writes `STATE_DIR` as the service
+resolves it (`jarvis config path`) into the hook's command, so run it again if you move that. Nothing else is needed:
 `APPROVALS_ENABLED` defaults to on, and Jarvis binds the socket when it starts.
 
 It is a copy, not a link, so that a checkout several agents are editing cannot change the
@@ -61,7 +61,7 @@ at all.
 
 `cloudflared` puts the whole of port 8080 on the public internet. An `/approvals` endpoint
 would be reachable by anyone who found the hostname, and it would be the one endpoint that
-can run commands. The bridge listens on `approvals.sock` under `DATA_DIR` at mode 0600
+can run commands. The bridge listens on `approvals.sock` under `STATE_DIR` at mode 0600
 instead, which is unreachable through the tunnel by construction — and filesystem permissions are
 the right authorization for something whose only legitimate client is a process already
 running as you.
