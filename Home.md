@@ -9,9 +9,9 @@ on a Mac, with no phone, is in development on the
 branch and is not part of `main`.
 
 This wiki is the **manual**. The
-[README](https://github.com/wak31415/jarvis-voice-agent) is the front door: what it is, the
-architecture, how to install it, and how to write your own tools. Everything longer than a
-front door should carry lives here.
+[README](https://github.com/wak31415/jarvis-voice-agent) is the front door: what it is, what
+it adds, and a four-command quick start. Everything longer than a front door should carry
+lives here.
 
 Three things about it that are easy to get wrong:
 
@@ -34,6 +34,8 @@ agent doing it for you starts from `uv run jarvis setup --agent-instructions`. S
 live in `~/.config/jarvis/config.toml` and `secrets.toml`, and
 [`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
 describes every one. `uv run jarvis doctor` says what is left.
+**[[Setup]]** walks through all of it: the phone, the PIN, Google, where Jarvis keeps its
+files, upgrading from `~/.jarvis`, and what it costs.
 
 ## Running it
 

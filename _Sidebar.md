@@ -4,7 +4,7 @@
 
 **Setting up**
 
-- `uv run jarvis setup`
+- [[Setup]]
 - [Every setting](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
 
 **Running it**
