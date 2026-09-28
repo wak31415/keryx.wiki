@@ -23,9 +23,9 @@ page is the working summary.
 - **Caller ID is spoofable**, so `ALLOWED_CALLERS` is not authentication: anyone who fakes
   an allowed number reaches the voice model. The PIN is what protects the phone.
 - **Secrets stay in files only you can read.** Keys and tokens are in
-  `~/.jarvis/secrets.toml` (0600, in an 0700 directory), never on a command line, never
-  printed back and never logged. Caller numbers are masked to their last four digits
-  wherever they are written down.
+  `~/.config/jarvis/secrets.toml` (0600, in an 0700 directory; keep it out of a dotfiles
+  repository), never on a command line, never printed back and never logged. Caller
+  numbers are masked to their last four digits wherever they are written down.
 
 ## Three levels of trust
 
@@ -42,7 +42,7 @@ default) a call opens knowing what Jarvis knows: results you have not heard, the
 your project names and briefs, and your installed skills, and `list_tasks`,
 `get_task_status`, `get_task_result` and `list_projects` answer without the PIN. Gating
 those reads bought nothing against the attacker who matters — someone with your machine
-already has `~/.jarvis` — and charged a keypad entry to every call. The accepted cost is
+already has `~/.config/jarvis` — and charged a keypad entry to every call. The accepted cost is
 that a caller who spoofs your number hears it. `BRIEFING_BEFORE_PIN=false` holds all of it
 back until the PIN, and puts those four tools back behind it.
 
@@ -85,7 +85,7 @@ written into the call log as `[PIN]`. It must be **6 to 8 digits and nothing els
 
 It is not a setting, and nothing can change it once it exists. `jarvis setup` asks for one
 at the keyboard; with none set, **the first call may key one in**, twice, and it is written
-once to `DATA_DIR/pin` in a way the kernel refuses to repeat. After that only `jarvis setup`,
+once to `JARVIS_HOME/pin` in a way the kernel refuses to repeat. After that only `jarvis setup`,
 at the keyboard, replaces it, after two explicit yeses. SECURITY.md has
 [the accepted risk](https://github.com/wak31415/jarvis-voice-agent/blob/main/SECURITY.md#setting-the-first-pin-on-the-first-call)
 — whoever calls first sets it — and how to avoid it.
