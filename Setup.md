@@ -2,7 +2,9 @@
 
 Before installing Jarvis, you need Python 3.12, [uv](https://docs.astral.sh/uv/), an OpenAI
 API key with Realtime access, and either Claude Code or Codex. Sign in to the coding agent
-with a subscription or API key. Phone access works on macOS and Linux and also requires
+with a subscription or API key. Jarvis is most extensively tested with Claude Code on a
+subscription; other agents are supported in principle, but may not have full feature parity
+([the comparison](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/agents.md)). Phone access works on macOS and Linux and also requires
 Twilio and a tunnel through Cloudflare Tunnel or ngrok.
 
 ```bash
