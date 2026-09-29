@@ -27,12 +27,22 @@ restart drops every call in progress.
 
 ## Notifications during a call
 
-If a restart finishes during an authorized call, Jarvis speaks the confirmation in that
-call. Otherwise, it waits for the line to become available before calling. A line that
-remains busy is treated as a failed call. If Jarvis cannot place the call because Twilio is
-unavailable, `PUBLIC_HOST` is unset, or the phone channel is down, it sends the summary by
-text when `SMS_ENABLED=true`. If texting is disabled or also fails, the result remains
-available through `jarvis restart --status`.
+If a restart finishes during a call that is yours — the PIN given, or a call Jarvis placed
+to your number — Jarvis speaks the confirmation in that call. Otherwise, it waits for the
+line to become available before calling. A line that remains busy is treated as a failed
+call. If Jarvis cannot place the call because Twilio is unavailable, `PUBLIC_HOST` is
+unset, or the phone channel is down, it sends the summary by text when `SMS_ENABLED=true`.
+If texting is disabled or also fails, the result remains available through
+`jarvis restart --status`.
+
+## When the restart itself does not go through
+
+If the restart command fails, or nothing has happened 20 seconds after it, the old process
+is still running and says so: into a call that is yours if there is one, else by text when
+`SMS_ENABLED=true`. With texting off or failing, and no call in progress, it **rings you
+with a plain spoken alert** — the headline only, that the restart did not go through and
+the old version is still running. It never rings while a call is live. `jarvis restart
+--status` has the detail.
 
 Nothing supervising the process means a restart refuses in one sentence: stopping would
 leave nothing to start it again. That includes a `jarvis serve` you started in a terminal

@@ -58,6 +58,10 @@ files, and what it costs.
 
 ## Tools and advanced features
 
+- **[[Custom Tools]]** — give Jarvis a new ability on the phone: ask for one out loud or
+  write one by hand, the PIN gate, and how the plugins fit in.
+- **[[Sharing Custom Tools]]** — a suggested way to publish your tools and install
+  someone else's, and why you read them first.
 - **[[The Approval Bridge]]** — respond by phone when Claude Code needs approval and you
   are away from the keyboard.
 - **[[Worked Example check_billing|Worked-Example-check_billing]]** — a read-only API tool,

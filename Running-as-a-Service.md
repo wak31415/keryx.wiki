@@ -19,6 +19,11 @@ the subagents should have:
   units. They log to `STATE_DIR/logs/` (`~/.local/state/jarvis/logs/` by default), where
   `jarvis restart` reads them back. **Re-run it after changing any of those directories.**
 
+`CLAUDE_CONFIG_DIR` is not one of them. Jarvis honours it wherever it reads the Claude
+CLI's files (the stored login, `CLAUDE.md`, the skills, the Slack MCP server's config), but
+the units do not render it, so the service and its subagents see `~/.claude` unless the
+service's own environment sets it.
+
 ## Linux, systemd
 
 ```bash
@@ -66,8 +71,6 @@ then reserve a domain in the ngrok dashboard and set it with
 either platform. `jarvis doctor` accepts whichever tunnel binary it finds.
 
 Set `SERVICE_UNIT` if you rename the agent label, which defaults to `dev.jarvis.agent`.
-Installs made before 2026-09-02 used other labels. Re-running the installer, or using
-`--uninstall`, removes those older entries.
 
 ## Which unit a restart talks to
 

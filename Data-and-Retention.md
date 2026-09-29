@@ -20,6 +20,7 @@ at rest. By default, it is not deleted automatically.
 | `DATA_DIR/workspace/` | where a task with no project runs when `PROJECTS_ROOT` does not exist, and whatever it leaves there |
 | `DATA_DIR/memory.md` | what Jarvis carries between calls: a first draft from `jarvis memory seed` or `jarvis setup`, if you wrote one, then rewritten after each call that gave the PIN |
 | `DATA_DIR/projects/<name>.md` | project summaries `jarvis setup` drafted and you accepted, for repositories with no `.jarvis-brief.md` of their own |
+| `DATA_DIR/tools/` | the plugins you turned on — each a one-line `<name>.py` and its settings in `<name>.toml`, or `<name>.toml.off` once `jarvis plugins remove` has turned it off — and your own voice tools (see [[Custom Tools]]). No secret is kept here: a plugin's token or admin key stays in `secrets.toml`, and the Gmail sign-in in its own file |
 | `DATA_DIR/gmail_token.json`, `google/` | the read-only Gmail sign-in, and the agents' Google sign-in |
 | `DATA_DIR/codex/` | Codex's own login, when it signs in with `CODEX_API_KEY` |
 | `DATA_DIR/pin-failures.json` | wrong PINs across calls, and the lock they set — see [[Security Model]] |
@@ -57,14 +58,17 @@ nothing in either that you would not send there. The small factual questions the
 answers itself go to the OpenAI **Responses** API. Task text and whatever a subagent reads
 go to **Anthropic** through the Claude Agent SDK, or to **OpenAI** when the task runs on
 Codex. Phone audio and caller ID go through **Twilio**, and so do texts, if you turned them
-on with `SMS_ENABLED=true`. `send_to_slack`, and a subagent's messages and files through the
-Slack MCP server you name in `SLACK_MCP_SERVER`, go to **Slack**, but only when you ask.
-Gmail and Calendar work reaches **Google** through the Claude CLI's own connectors, or
-`workspace-mcp` if you turned it on; `check_email` reads Gmail read-only and summarises it
-with the `claude` CLI, so what it reads goes to Anthropic too. `check_billing` reads the
-provider's billing API, and `cluster_stats`, if you configured it, runs read-only Slurm
-commands on the clusters you named, over ssh through your own guard script. Jarvis does not
-send separate telemetry or analytics.
+on with `SMS_ENABLED=true`. Gmail and Calendar work reaches **Google** through the Claude
+CLI's own connectors, or `workspace-mcp` if you turned it on.
+
+The plugins send nothing until you turn them on. `send_to_slack`, and a subagent's messages
+and files through the Slack MCP server named by `mcp_server` in `send_to_slack.toml`, go to
+**Slack**, but only when you ask. `check_email` reads Gmail read-only and summarises it with
+the `claude` CLI, so what it reads goes to Anthropic too. `check_billing` reads the
+provider's billing API. `cluster_stats` runs read-only Slurm commands on the hosts you named
+in `cluster_stats.toml`, only over an ssh ControlMaster you already have open (or through a
+guard script of your own), and never opens a connection itself. A tool of your own reaches
+whatever its code reaches. Jarvis does not send separate telemetry or analytics.
 
 ## Retention
 
@@ -95,6 +99,9 @@ Finished tasks remain until Jarvis has spoken their results. The `reported_at` t
 records when that happened, so tasks without it are excluded from all pruning.
 `jarvis forget` reports how many tasks it retained for this reason. Internal housekeeping
 tasks and cancelled tasks follow the normal retention schedule.
+
+Nothing prunes `DATA_DIR/tools/`: a plugin's settings stay until you delete the files, and
+`jarvis plugins remove` keeps them aside for the next time you turn it on.
 
 `memory.md` is separate: `jarvis memory seed` can write a first one, a subagent rewrites it
 after every authorized call, and it is bounded on disk as soon as that subagent stops, so it

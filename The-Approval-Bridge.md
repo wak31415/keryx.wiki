@@ -43,7 +43,8 @@ scripts/install-claude-hook.sh --uninstall  # take it out again
 
 The installer copies `scripts/claude_hooks/jarvis_approval.py` into `~/.claude/hooks/` and
 merges the hook entries into `~/.claude/settings.json`, backing the file up first and
-leaving any hooks you already have alone. It writes `STATE_DIR` as the service
+leaving any hooks you already have alone. If you keep the Claude CLI's files elsewhere with
+`CLAUDE_CONFIG_DIR`, it uses that directory instead of `~/.claude`. It writes `STATE_DIR` as the service
 resolves it (`jarvis config path`) into the hook's command, so run it again if you move that. Nothing else is needed:
 `APPROVALS_ENABLED` defaults to on, and Jarvis binds the socket when it starts.
 
@@ -153,8 +154,9 @@ the keypad to PIN entry, then press `*` again to return to the menu.
 
 Broker down, socket missing, Twilio broken, call unanswered, malformed reply, hook crash:
 all of these leave the prompt unchanged on screen. Errors never approve an action.
-Keyboard input takes priority. If an eligible prompt arrives during an authorized call,
-Jarvis announces it in that call instead of placing a second one; otherwise it calls you
+Keyboard input takes priority. If an eligible prompt arrives during a call that could
+answer it — one where the PIN was given, or one Jarvis placed to your number — Jarvis
+announces it in that call instead of placing a second one; otherwise it calls you
 separately.
 
 The bridge verifies that a prompt is still pending before it calls and again before it

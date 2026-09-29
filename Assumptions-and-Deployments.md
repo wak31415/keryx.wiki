@@ -40,6 +40,12 @@ where and how to run it.
   them, with the directories Jarvis resolves, and log under `STATE_DIR`. Install from the
   shell whose tools the subagents should have, and re-run the installer after either
   changes. See [[Running as a Service]].
+- **The optional voice tools are yours to turn on.** Slack, email answers, billing and
+  cluster stats are plugins, off until you install them (`jarvis setup` → Plugins, or
+  `jarvis plugins install NAME`), and they live with your own tools in `DATA_DIR/tools`,
+  outside the repository. Everything there runs inside the service, as you. `cluster_stats`
+  assumes you log in to each cluster through an ssh ControlMaster, and asks only while that
+  login is open. See [[Custom Tools]].
 - **The phone channel needs a public hostname you control** — a Cloudflare-routed name for
   `cloudflared` (the Linux installer and `scripts/dev.sh`), or a reserved ngrok domain (the
   macOS installer). Twilio has to be able to reach the webhook, and the webhook URL has to
@@ -47,7 +53,8 @@ where and how to run it.
 - **Jarvis does not text unless you turn it on.** `SMS_ENABLED` is `false` by default: many
   Twilio accounts have no SMS permission for their region, and every send would fail. With
   it off, a finished task reaches you by announcement, call-back or the digest at the top
-  of your next call. Slack remains available when requested. Jarvis adjusts its responses
+  of your next call. Slack, if you turned the `send_to_slack` plugin on, is there when you
+  ask for it. Jarvis adjusts its responses
   to this setting: if you decline a call-back, it tells you the answer will be included in
   your next call. Outbound calls are unaffected, including alerts from the restart
   watchdog.

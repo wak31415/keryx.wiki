@@ -1,8 +1,9 @@
 # Worked example: `cluster_stats`
 
-This example reads Slurm cluster status and remains disabled until you configure it. It is
-also a useful reference for tools that must access another machine safely; the SSH guard
-design applies beyond Slurm.
+This example reads Slurm cluster status. It is a **plugin**, off until you turn it on, and
+then an ordinary tool in your tools directory like the ones in [[Custom Tools]]. It is also
+a useful reference for tools that must reach another machine safely; the ssh guard design
+applies beyond Slurm.
 
 *"What's free on the cluster?"*, *"Am I still running?"*, *"How busy is the cluster?"*,
 *"How long has my job got left?"* — the voice model answers these itself with the
@@ -12,63 +13,113 @@ at once.
 It is read-only: three Slurm reads (`squeue` for your jobs, `sinfo -N` for the partition,
 `squeue -t PD` for the queue) batched into one round trip per cluster, with every cluster
 asked at the same time. Nothing it can do submits, cancels or changes a job — that is still
-work for Claude, and still PIN-gated. Like `check_billing`, the tool itself needs no PIN: it
-changes nothing, and the payload is counts plus your own job ids, never a job name, a path
-or another user.
+work for Claude, and still PIN-gated. Like `check_billing`, the tool itself declares
+`needs_pin=False`: it changes nothing, and the payload is counts plus your own job ids,
+never a job name, a path or another user.
+
+## Where the code lives
+
+| File | What it holds |
+|---|---|
+| `src/jarvis/integrations/cluster.py` | the client: `build_script`, the parsers, the two guards (`ControlMasterSsh`, `GuardedSsh`), the failure statuses |
+| `src/jarvis/plugins/cluster.py` | the tool: its description and schema, built from your cluster names, and `cluster_stats_tool`, which reads the TOML and picks the guard |
+| `src/jarvis/plugins/ssh_hosts.py` | what `~/.ssh/config` says: the hosts with a ControlMaster, whether one is up, a host's partitions |
+| `src/jarvis/plugins/templates/cluster_stats.py`, `cluster_stats.toml` | the two files `jarvis plugins install` copies in |
+| `tests/integrations/test_cluster.py`, `tests/plugins/test_cluster.py`, `tests/plugins/test_ssh_hosts.py` | the client, the tool and the host discovery, none of which opens a connection |
 
 ## Turning it on
 
-Nothing about any cluster is built in. Two settings name everything, both are empty out of
-the box, and until both are set *and* the guard script is on disk the tool is not
-registered and the voice prompt says nothing about clusters:
+Nothing about any cluster is built in. The one thing it needs is an ssh **ControlMaster**
+you already keep open to each cluster, set up in `~/.ssh/config`. For example, with a
+placeholder host:
 
-| Setting | What it is | Default |
-|---|---|---|
-| `CLUSTERS` | JSON `{"name": "partition"}`, such as `{"mycluster": "gpu"}`. The name is the ssh host alias the guard is handed and the word you say; the partition is where the GPUs are. Both must be bare words (letters, digits, `_`, `.`, `-`), and names are matched lower-cased | `{}` — no tool |
-| `CLUSTER_SSH_GUARD` | the path to your guard script (its contract is below) | blank — no tool |
-| `CLUSTER_QUERY_TIMEOUT_S` | how long one cluster may take; they are all asked at once, so it is the whole wait inside the call | `20` |
-
-For example, with a cluster whose ssh alias is `mycluster` and whose GPUs are in the `gpu`
-partition:
-
-```bash
-uv run jarvis config set CLUSTERS '{"mycluster": "gpu"}' CLUSTER_SSH_GUARD ~/bin/cluster_ssh.sh
+```
+Host mycluster
+    HostName login.example.edu
+    ControlMaster auto
+    ControlPath ~/.ssh/cm-%r@%h:%p
+    ControlPersist 8h
 ```
 
-List only clusters where you maintain an active login; otherwise every query returns
-"expired". Jarvis reads these settings at startup, so restart it after making changes.
-`jarvis doctor` reports whether the tool is available and identifies missing or invalid
-configuration.
+Then log in once at your desk (approving the second factor, if there is one), and:
+
+```bash
+uv run jarvis plugins hosts          # the hosts it could ask, and whose master is up now
+uv run jarvis plugins install cluster_stats --cluster mycluster=gpu
+```
+
+`jarvis plugins hosts` reads `~/.ssh/config` (`ssh -G`, following `Include`) and asks each
+master's local socket (`ssh -O check`); nothing reaches the network. A host without a
+ControlMaster is never offered. The easier way is `jarvis setup` → **Plugins**: tick
+*Cluster stats*, and it shows those hosts, reads each chosen one's partitions from Slurm
+over the live master, and then installs it, writes it as a template for you to finish by
+hand, or does nothing. `jarvis plugins install cluster_stats --template` does the same by
+hand: it writes the settings file and a draft, and leaves the tool off until you run
+`jarvis plugins install cluster_stats` again.
+
+List only clusters where you keep a login open; otherwise every query returns "expired".
+The plugin is offered from the next call, with no restart, and `jarvis plugins`,
+`jarvis tools` and `jarvis doctor` say whether it loads and why not.
+`jarvis plugins remove cluster_stats` turns it off and keeps its settings for next time.
+
+## Its settings
+
+`cluster_stats.toml`, in `~/.local/share/jarvis/tools/` (`DATA_DIR/tools`), with a comment
+on every key:
+
+| Key | What it is | Default |
+|---|---|---|
+| `[clusters]` | one line per host, `mycluster = "gpu"`: the ssh alias (which is also the word you say) and the partition its GPUs are in. Both must be bare words (letters, digits, `_`, `.`, `-`), and aliases are matched lower-cased | empty — refused: the tool is not offered |
+| `guard` | a guard script of your own (its contract is below) | blank — the built-in guard |
+| `timeout_s` | how long one cluster may take; they are all asked at once, so it is the whole wait inside the call | `20` |
+
+`--cluster ALIAS=PARTITION` (repeatable) writes the whole `[clusters]` table, `--guard`
+the script, and `--set timeout_s=30` the rest. Every value is validated before it is
+written, and an empty `[clusters]` table cannot be installed.
 
 ## Read-only by construction
 
 `build_script` assembles the remote command from module constants and refuses any command
-whose first word is not in `READ_ONLY` (`squeue`, `sinfo`); there is a test named after it.
-The only thing the model chooses is a cluster *name*, looked up in `CLUSTERS` and refused
-when it is not there, and `Settings` refuses a name or partition that is not a bare word
-before Jarvis starts. No string from the model reaches a shell.
+whose first word is not in `READ_ONLY` (`squeue`, `sinfo`); there is a test named after it
+(`test_every_command_in_the_script_is_a_slurm_reader`). The only thing the model chooses
+is a cluster *name*: the tool's schema offers exactly your configured aliases, and a name
+that is not one of them is refused (`unknown_cluster`). `plugins.clean` refuses a host or
+partition that is not a bare word before either is written, and the guards check again
+before anything runs. No string from the model reaches a shell.
 
 ## How it reaches the cluster
 
-Every command goes through the guard script named in `CLUSTER_SSH_GUARD`, and that is not
-swappable for a plain connection. Where cluster auth is two-factor behind an ssh
-ControlMaster, a non-interactive process cannot answer the second factor, and a connection
-attempt against a dead master *hangs* rather than failing. A retry storm of those is how a
-machine's address gets banned by a cluster's login nodes. So the guard probes the *local*
-control socket first: a dead session costs nothing and produces no failed login. Jarvis
-never retries it, and never opens a connection of its own. A guard that has gone missing
-since startup is `not_configured`, never a fallback that dials out by itself.
+Every command goes through a guard, and that is not swappable for a plain connection.
+Where cluster auth is two-factor behind an ssh ControlMaster, a non-interactive process
+cannot answer the second factor, and a connection attempt against a dead master *hangs*
+rather than failing. A retry storm of those is how a machine's address gets banned by a
+cluster's login nodes. So the guard probes the *local* control socket first: a dead
+session costs nothing and produces no failed login. Jarvis never retries it, and never
+opens a connection of its own.
 
-The guard's contract, if you are writing one:
+The built-in guard (`ControlMasterSsh`, used when `guard` is blank) is the whole of that:
 
-- It is run as `GUARD --host HOST SCRIPT`, with no shell, where `HOST` is a name from
-  `CLUSTERS` used as an ssh alias.
+- `ssh -O check HOST` asks the local control socket whether the master is alive — no
+  network, no authentication. If it is not, the answer is `auth_expired` at once.
+- Only then does the read run, as `ssh -o BatchMode=yes -o ConnectTimeout=10 HOST SCRIPT`
+  over the live master, so nothing can ever wait on a prompt.
+- A read that fails is checked against the master again, so a login that expired mid-read
+  is said as that rather than as "unavailable".
+
+A guard script of your own is still honoured, but nobody needs to write one. If you have
+one, its contract (run by `GuardedSsh`):
+
+- It is run as `GUARD --host HOST SCRIPT`, with no shell, where `HOST` is an alias from
+  `[clusters]`.
 - It runs `SCRIPT` on that host over the existing ControlMaster and prints its output.
 - When there is no live master it exits `42` (or writes `CONTROL_MASTER_EXPIRED` to
   stderr) *without* trying to authenticate. `42` is terminal: nothing retries it.
 - `CLUSTER_SSH_NO_NOTIFY=1` is set in its environment. If your guard has its own way of
   telling you the login expired, it should stay quiet when it sees that: you are on the
   phone, which is where the sentence belongs.
+
+A `guard` that is not a file is refused when the tool loads, never a fallback that dials
+out by itself; blank it to use the built-in one.
 
 ## GPU availability
 
@@ -91,18 +142,20 @@ being unreachable never costs you the others:
 
 | `status` | When | What the model is told to say |
 |---|---|---|
-| `auth_expired` | the guard found no live ControlMaster | the cluster login has timed out, and you need to log in again at your desk first |
-| `not_configured` | the guard is missing or will not run | cluster access is not set up; offer to have Claude wire it up |
-| `unknown_cluster` | a cluster that is not in `CLUSTERS` | say which clusters it can check, and ask which you meant |
-| `timeout` | no answer within `CLUSTER_QUERY_TIMEOUT_S` | offer to try again in a moment |
-| `unavailable` | the guard or Slurm failed | the numbers are not available; offer to put Claude on it |
+| `auth_expired` | no live ControlMaster, or it went away mid-read (a guard script's exit `42`) | the cluster login has timed out, and you need to log in again at your desk first |
+| `not_configured` | ssh or the guard script will not run | cluster access is not set up; offer to have Claude wire it up |
+| `unknown_cluster` | a cluster that is not in `[clusters]` | say which clusters it can check, and ask which you meant |
+| `timeout` | no answer within `timeout_s` | offer to try again in a moment |
+| `unavailable` | the read or Slurm failed | the numbers are not available; offer to put Claude on it |
 
-To clear an `auth_expired`, re-open the ControlMaster on this machine the way your guard
-expects — typically a backgrounded ssh login with no command to that host alias — and
+To clear an `auth_expired`, re-open the ControlMaster on this machine — typically a
+backgrounded ssh login with no command to that host alias (`ssh -fN mycluster`) — and
 approve the second factor; the next question answers normally.
 
 ---
 
-Settings are documented in `docs/configuration.md`. Additional details are in `CLAUDE.md`
-under *Cluster stats read, and only read* and in the docstring of
-`src/jarvis/integrations/cluster.py`.
+The plugins are described together in
+[`docs/tools.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/tools.md#plugins).
+Additional details are in `CLAUDE.md` under *Cluster stats read, and only read*, in
+`SECURITY.md`, and in the docstrings of `src/jarvis/integrations/cluster.py` and
+`src/jarvis/plugins/cluster.py`.

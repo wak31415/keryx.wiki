@@ -2,8 +2,8 @@
 
 `uv run jarvis --help` lists the available commands, and `jarvis <command> --help` lists
 the flags for a command. `uv run jarvis --version` prints the installed version. Read-only
-commands such as `tasks`, `memory`, `doctor`, `approvals`, `restart --status`, and
-`config list|get` access stored data directly, so they work even when the server is
+commands such as `tasks`, `memory`, `doctor`, `approvals`, `restart --status`,
+`config list|get`, `plugins list|hosts` and `tools` access stored data directly, so they work even when the server is
 stopped. They suppress `INFO` logs but still show warnings; `LOG_LEVEL=DEBUG` shows all
 logs. Exit codes are 0 for success, 1 for failure or refusal, and 2 for invalid usage.
 
@@ -47,7 +47,7 @@ lists every setting. The PIN is not a setting: `jarvis setup` or the first call 
 
 Run inside a Jarvis task, `config set` acts as the running service and may change only a
 service-writable key; `import-env`, `migrate`, `lock`, `unlock`, `auth login`, `memory
-seed` and `setup` refuse outright there.
+seed`, `plugins install|remove` and `setup` refuse outright there.
 
 ## Sign-ins
 
@@ -59,9 +59,48 @@ uv run jarvis auth login gmail --callback-url 'http://localhost:1/?…'
 uv run jarvis auth login google-workspace
 ```
 
-`gmail` is two steps: the first prints a link to open on any device, and the second takes
-the address the browser landed on. See [[Google Workspace MCP]] for what each Google
+`auth status` shows a coding agent that is not in `AGENTS_ENABLED` as `off`, not as
+missing; `--json` keeps its `state` and says `enabled: false`. `gmail` is two steps: the
+first prints a link to open on any device, and the second takes the address the browser
+landed on. The Gmail sign-in is for the `check_email` plugin, which is turned on
+separately (`jarvis plugins install check_email`). See [[Google Workspace MCP]] for what each Google
 sign-in is for.
+
+## Plugins
+
+```bash
+uv run jarvis plugins [--json]                  # the four: on, off or refused, and why; same as `plugins list`
+uv run jarvis plugins install check_email       # turn one on, from its settings file or the defaults
+uv run jarvis plugins install send_to_slack --set channel_id=D0123456789
+uv run jarvis plugins install cluster_stats --cluster mycluster=gpu [--guard PATH]
+uv run jarvis plugins install check_billing --template   # write its files to edit; leave it off
+uv run jarvis plugins install --from-settings   # move the settings they replaced; turn on what was offered
+uv run jarvis plugins remove check_billing [--yes]   # off; its settings are kept aside
+uv run jarvis plugins hosts [--json]            # ssh hosts cluster_stats could ask, and whose master is up
+```
+
+The optional voice tools — `send_to_slack`, `check_email`, `check_billing` and
+`cluster_stats` — are plugins: a one-line `<name>.py` and a commented `<name>.toml` of its
+settings in `DATA_DIR/tools/`. None is offered until you turn it on, and a change needs no
+restart: it counts from the next call. `jarvis setup` → Plugins does the same with
+questions. `--set KEY=VALUE` sets one of a plugin's settings (repeat it for more);
+`--cluster ALIAS=PARTITION` is the whole `[clusters]` table for `cluster_stats`. A secret is
+never taken here — `jarvis config set KEY --stdin`, or `jarvis auth login gmail` — and
+`install` exits 1 when the plugin it turned on would be refused. `remove` asks first unless
+you pass `--yes`, and sets the settings aside as `<name>.toml.off`, so turning it on again
+remembers them. `hosts` reads `~/.ssh/config` and offers only hosts with a ControlMaster;
+nothing it does reaches the network.
+
+## Your own tools
+
+```bash
+uv run jarvis tools [--json]    # what DATA_DIR/tools defines, and what the next call would refuse
+```
+
+`jarvis tools` loads the directory the way a call does, against every built-in tool's
+name, and lists each tool, whether it needs the PIN, and its file. A file it refuses is
+listed with the reason, and the command exits 1 while anything is refused. The plugins are
+listed here too, since they are tools of the same kind. See [[Custom Tools]].
 
 ## Running the agent
 

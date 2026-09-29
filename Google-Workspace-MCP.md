@@ -1,12 +1,12 @@
 # Google Workspace MCP
 
-Google integration is optional and has two parts that share your Google Cloud client.
-The Google section in `jarvis setup` configures both; the commands below let you configure
-them separately.
+Google integration is optional and has two parts that share your Google Cloud client. In
+`jarvis setup`, the Google section connects the agents, and the email half is the
+`check_email` plugin in the Plugins section; the commands below do each on its own.
 
-- **Email answers on a call** (`check_email`). A read-only Gmail sign-in lets the voice
-  model answer "anything from the bank today?" itself, in about five seconds, rather than
-  dispatching a task.
+- **Email answers on a call** (the `check_email` plugin). A read-only Gmail sign-in lets the
+  voice model answer "anything from the bank today?" itself, in about five seconds, rather
+  than dispatching a task.
 - **Gmail and Calendar for the agents** (`GOOGLE_WORKSPACE_MCP`). Claude does not need
   this: the Claude CLI carries your authorized **claude.ai connectors** (Gmail, Calendar,
   Drive…), and every Claude subagent inherits them. **Codex has no connectors**, so with
@@ -33,9 +33,18 @@ uv run jarvis auth login gmail --client-file ~/Downloads/client_secret_….json
 uv run jarvis auth login gmail --callback-url 'http://localhost:1/?…'
 ```
 
-The refresh token goes to `DATA_DIR/gmail_token.json`. `check_email` summarises with the
-`claude` CLI (`EMAIL_MODEL`, `EMAIL_EFFORT`), so it needs Claude installed even when Codex
-does the tasks; `jarvis doctor` says whether it is offered.
+The refresh token goes to `DATA_DIR/gmail_token.json`. The sign-in alone offers nothing:
+turn the plugin on as well.
+
+```bash
+uv run jarvis plugins install check_email
+```
+
+`check_email` summarises with the `claude` CLI, so it needs the Claude extra installed even
+when Codex does the tasks (`uv sync --extra claude`). Which model answers and how hard it
+thinks are `model` and `effort` in `DATA_DIR/tools/check_email.toml` (they were
+`EMAIL_MODEL` and `EMAIL_EFFORT` before plugins); a change there counts from the next call.
+`jarvis plugins` and `jarvis doctor` say whether it is on, or why it is refused.
 
 ## Agents: `jarvis auth login google-workspace`
 

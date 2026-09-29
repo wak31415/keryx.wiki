@@ -35,7 +35,7 @@ Each call has one of three trust levels. Tools require a minimum level:
 |---|---|---|
 | `NONE` | an inbound call, before the PIN | reading: the standing briefing and the tools that read it back |
 | `POSSESSION` | a call Jarvis placed to one of your own numbers | answering the question a task came back with, a call back on that number, marking results as told, a keypad answer to a waiting approval |
-| `FULL` | the PIN, given on this call | everything: dispatching work, `recall`, Slack, restarts, settings, and the memory update after the call |
+| `FULL` | the PIN, given on this call | everything: dispatching work, `recall`, the Slack and email plugins, restarts, settings, and the memory update after the call |
 
 **The PIN is the line between reading and acting.** With `BRIEFING_BEFORE_PIN` on (the
 default) a call opens knowing what Jarvis knows: results you have not heard, the memory,
@@ -68,12 +68,40 @@ PIN or a menu option. Saying the PIN out loud always works too.
 call that never provided the PIN. It keeps the transcript for auditing, but excludes it
 from `recall`.
 
-Five tools answer at every level whatever the setting: `check_billing` and
-`cluster_stats`, which read nothing of yours and change nothing; `web_search`; and
-`submit_pin` and `end_session`. A test walks every registered tool, so a new one is gated
-unless it is added to a list on purpose. Announcements follow the same rules: news goes to
-any call, and restart confirmations and approval escalations only to a call at `POSSESSION`
-or above.
+Of the built-in tools, three answer at every level whatever the setting: `web_search`,
+`submit_pin` and `end_session`. A test walks every registered tool, so a new built-in is
+gated unless it is added to a list on purpose. Of the plugins, `check_billing` and
+`cluster_stats` answer before the PIN too — they read a number and change nothing — while
+`send_to_slack` and `check_email` wait for it. A tool of your own waits for the PIN unless
+its file says `needs_pin=False`. Announcements follow the same rules: news goes to any
+call, and restart confirmations and approval escalations only to a call at `POSSESSION` or
+above.
+
+## Plugins and your own tools
+
+Every `.py` file in `DATA_DIR/tools` is code Jarvis imports inside the service at the start
+of each call — the four plugins and any tool of your own alike (see [[Custom Tools]]).
+What guards them:
+
+- **A file or directory anyone but you could write is refused unread**, because loading it
+  runs its code.
+- **No tool can take a built-in's name**, so nothing there can stand in for `submit_pin` or
+  `dispatch_task`.
+- **Each file decides who may hear it.** `needs_pin` defaults to on; a tool that turns it
+  off answers anyone who rings, so read what `jarvis tools` says about each one.
+- **Only you, at your own terminal, install or remove a plugin.** `jarvis plugins install`
+  and `remove` refuse inside a Jarvis task. A subagent can still write into
+  `DATA_DIR/tools` as it can write any file of yours, so this is a rule for Jarvis's own
+  commands, not a sandbox.
+- **A plugin's settings cannot smuggle anything in.** Every value written into its `.toml`
+  is validated and quoted first, and `cluster_stats`'s hosts and partitions must be bare
+  words, because both reach a remote shell. Its secrets are not in that file at all: they
+  stay in `secrets.toml`.
+- **`cluster_stats` never opens a connection of its own.** It checks the ControlMaster's
+  local socket (`ssh -O check`) first and reads only over that live master, in
+  `BatchMode`; a master that is not there is "the login has expired", said once and never
+  retried. The remote command is built from constants and allows only `squeue` and
+  `sinfo`.
 
 ## The PIN
 
@@ -99,8 +127,9 @@ arrives afterwards. **Across calls**, every wrong PIN is counted in
 | `PIN_LOCKOUT_MINUTES` | 60 | how long PIN entry stays locked |
 
 While it is locked every PIN is refused, the right one included, and nothing resets the
-count early. Jarvis sends one alert during an authorized call, through Slack if configured,
-and by text when `SMS_ENABLED` is on. Someone who can spoof your number can repeatedly
+count early. Jarvis tells you once: spoken into a call that has already given the PIN,
+posted to Slack while the `send_to_slack` plugin is on, and by text when `SMS_ENABLED` is
+on. Someone who can spoof your number can repeatedly
 trigger the lockout, but cannot use it to bypass the PIN. If the alert was not you, see
 [PIN and brute force](https://github.com/wak31415/jarvis-voice-agent/blob/main/SECURITY.md#pin-and-brute-force)
 for recommended steps. At most `MAX_PHONE_SESSIONS` (2) calls run at once, limiting both
@@ -112,8 +141,10 @@ On a call past the PIN, the voice model's `set_config` can change a few of Jarvi
 settings — its voice, turn-taking, which model does the work — and so can a subagent running
 `jarvis config set` in a task. Only *service-writable* keys; every credential, the PIN, who
 may call, `BRIEFING_BEFORE_PIN`, the approval allowlist, spending and retention are
-protected, and `jarvis config unlock` cannot free them. It is a rule Jarvis's own tools
-obey, not a sandbox: a subagent runs as you and can edit any file of yours.
+protected, and `jarvis config unlock` cannot free them. A plugin's settings live in its own
+file (`DATA_DIR/tools/<name>.toml`), which `set_config` does not reach. It is a rule
+Jarvis's own tools obey, not a sandbox: a subagent runs as you and can edit any file of
+yours.
 
 The [[approval bridge|The-Approval-Bridge]] is the one path that lets a keypad digit cause
 a command to run, and it has its own allowlist, its own kill switch, and a rule that every

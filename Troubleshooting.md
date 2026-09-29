@@ -12,9 +12,10 @@ caller allowlist, PIN, service manager, and whether `DATA_DIR` is writable. It a
 that secrets are readable only by you, stored outside a Git working tree, and absent from
 `config.toml`. The `--fix` option only tightens secret-file permissions.
 
-Additional checks cover your name, memory, `PROJECTS_ROOT`, Google integration,
-`check_email`, `cluster_stats`, and `send_to_slack`. For partially configured features,
-`doctor` identifies what is missing.
+Additional checks cover your name, memory, `PROJECTS_ROOT`, Google integration, each of
+the four plugins (`send_to_slack`, `check_email`, `check_billing`, `cluster_stats`: on, off,
+or on but refused, and why), and any settings left in `config.toml` from before they were
+plugins. For partially configured features, `doctor` identifies what is missing.
 
 `✅` is fine, `○` is optional and not set up, `⚠️` narrows what Jarvis can do, `❌` means it
 will not work — and only `❌` makes the command exit non-zero. It is safe to run before
@@ -32,6 +33,7 @@ to decide what to ask you.
 | Subagent progress | `DATA_DIR/tasks/<id>.log` |
 | Written reports | `DATA_DIR/tasks/<id>.md` |
 | Task rows | `DATA_DIR/tasks.db` (or just `jarvis tasks show <id>`) |
+| Plugins and your own tools | `DATA_DIR/tools/` (or `jarvis plugins` and `jarvis tools`) |
 | The last restart | `uv run jarvis restart --status` |
 
 `STATE_DIR` is `~/.local/state/jarvis` and `DATA_DIR` `~/.local/share/jarvis` unless you
@@ -64,11 +66,44 @@ On Linux, `journalctl --user -u jarvis` has the unit's own view as well.
   each and 6,000 in all, and a brief that would go past the total is left out whole. The log
   names it: `left N project brief(s) out of the prompt, past 6000 characters in all: …`.
   Shorten the briefs; configured projects in `PROJECTS` are taken first.
-- **`cluster_stats` or `send_to_slack` is never offered** — neither exists until it is
-  configured. `jarvis doctor` says which setting is missing: `CLUSTERS` and
-  `CLUSTER_SSH_GUARD` (with the guard on disk) for one, `SLACK_BOT_TOKEN` and
-  `SLACK_CHANNEL_ID`, or a `SLACK_MCP_SERVER` whose own config carries them, for the other.
-  Settings are read at startup, so restart after changing them.
+- **Slack, email, billing or cluster stats is never offered** — these four are plugins, and
+  none is offered until you turn it on: `jarvis setup` → Plugins, or
+  `jarvis plugins install NAME`. `jarvis plugins` says which are on. Each call reads them
+  afresh, so turning one on or editing its `.toml` needs no restart.
+- **`jarvis plugins` says a plugin is `refused`** — its files are there but the next call
+  would not load it, and the line under it says why:
+  - `no bot token and channel` (`send_to_slack`) — `jarvis config set SLACK_BOT_TOKEN
+    --stdin`, and `channel_id` in `send_to_slack.toml`, or an `mcp_server` whose config
+    carries both.
+  - `not signed in to Gmail` or `the claude CLI is not installed` (`check_email`) —
+    `jarvis auth login gmail`, or `uv sync --extra claude`.
+  - `[clusters] in cluster_stats.toml names no host`, or `the guard … is not a file` —
+    add a host (`jarvis plugins hosts` lists the ones it could ask), or blank `guard` to
+    use the built-in one.
+  - `does not parse`, or a value that does not validate — fix the `.toml` by hand, or walk
+    `jarvis setup` → Plugins again, which rewrites it.
+  - `writable by other users (chmod go-w)` or `owned by another user` — the file, or
+    `DATA_DIR/tools` itself, could have been written by someone else, so it is refused
+    unread. Make it yours and `chmod go-w` it.
+
+  `jarvis plugins install` exits 1 and says the same when what it just turned on is
+  refused. A secret is never taken on its command line: it points you at
+  `jarvis config set KEY --stdin` or `jarvis auth login gmail`.
+- **`jarvis plugins install` says `only the owner may install a plugin`** — it was run
+  inside a Jarvis task. Installing and removing plugins is for you at your own terminal.
+- **Slack, billing or cluster stats stopped after an upgrade** — they were settings before
+  they were plugins (`SLACK_CHANNEL_ID`, `BILLING_MONTHLY_BUDGET`, `CLUSTERS`, …), and
+  nothing reads those now. `jarvis doctor` names any still in `config.toml` under
+  *retired settings*, and `jarvis serve` logs them at startup. `jarvis plugins install
+  --from-settings` moves them into the plugins' files and turns on every one that was
+  offered before.
+- **`cluster_stats` says the login has expired** — it only asks over an ssh ControlMaster
+  you already have open, and never opens a connection of its own. Log in to that host in a
+  terminal to bring the master up; `jarvis plugins hosts` shows whose master is up now.
+- **A tool of your own is never offered** — `jarvis tools` lists what `DATA_DIR/tools`
+  holds and why a file is refused (it will not import, defines no tool, takes a built-in's
+  name, or is writable by someone else), and exits 1 while anything is. A file whose name
+  starts with `_` is skipped on purpose. See [[Custom Tools]].
 - **A setting you changed has no effect** — `jarvis config list` shows where each value
   comes from. The process environment (a unit's `Environment=`, say) wins over the store.
 - **Work is refused on the phone** — you have not given the PIN on this call. Before it, a

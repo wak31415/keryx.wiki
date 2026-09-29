@@ -8,11 +8,10 @@ Twilio and a tunnel through Cloudflare Tunnel or ngrok.
 ```bash
 git clone https://github.com/wak31415/jarvis-voice-agent.git
 cd jarvis-voice-agent
-uv sync
 uv run jarvis setup
 ```
 
-`uv sync` installs both coding agents. To install only one, see
+`uv run` installs Jarvis the first time, with both coding agents. To install only one, see
 [agents](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/agents.md).
 
 ## What `jarvis setup` asks
@@ -21,18 +20,26 @@ uv run jarvis setup
 
 - your OpenAI key, which it verifies before saving;
 - the coding agent that handles tasks and its sign-in, unless that agent is already
-  signed in);
+  signed in;
 - your name, phone numbers, and PIN;
-- optional integrations and features: Twilio, Google, Slack, billing, initial memory,
-  project summaries, and the background service.
+- optional sections: Twilio, Google, the plugins (Slack, email answers, billing, cluster
+  stats), an initial memory, project summaries, and the background service.
+
+It opens on an overview of every section — done, missing or failed — from which you can set
+up what is left, walk any one section, or review everything. It asks one question to a
+screen: **Esc** goes back to the question before, and **Tab** skips ahead to the first one
+not yet answered. A secret you already gave is shown only as its last four characters, and
+Enter keeps it.
 
 Run it again at any time to complete missing sections, or use `--all` to review everything.
 `uv run jarvis doctor` reports what remains.
 
 To have a coding agent help with setup, give it the output of
 `uv run jarvis setup --agent-instructions`. The agent can run the `jarvis config`,
-`jarvis auth`, and `jarvis memory` commands, then direct you to `jarvis setup` for steps
+`jarvis auth`, `jarvis plugins` and `jarvis memory` commands, then direct you to `jarvis setup` for steps
 that require your input. Claude Code users can also copy `skills/jarvis-setup` into
+`~/.claude/skills/` (or `$CLAUDE_CONFIG_DIR/skills/`, when that is set) and let the skill
+drive the same path.
 
 ## Phone
 
@@ -68,9 +75,38 @@ at the keyboard can replace an existing PIN.
 
 Google integration is optional. First create a Google Cloud client by following the
 [Google setup guide](https://github.com/wak31415/jarvis-voice-agent/blob/main/src/jarvis/setup/guides/google.md).
-A read-only Gmail sign-in lets Jarvis answer email questions during a call. A separate
-optional sign-in lets agents send email and manage your calendar; Codex requires it for
-all Gmail and Calendar access.
+A read-only Gmail sign-in lets Jarvis answer email questions during a call; that is the
+`check_email` plugin, set up in the Plugins section. A separate optional sign-in, in the
+Google section, lets agents send email and manage your calendar; Codex requires it for all
+Gmail and Calendar access. See [[Google Workspace MCP]].
+
+## Plugins
+
+The voice tools only some people want are plugins, and none is offered until you turn it
+on:
+
+| Plugin | What it does | What it needs |
+|---|---|---|
+| `send_to_slack` | "send me that on Slack" posts to your DM; PIN-lockout alerts go there too | `SLACK_BOT_TOKEN` and a DM channel id, or a Slack MCP server that has both |
+| `check_email` | questions about your email, answered on the call in about five seconds | the read-only Gmail sign-in, and the Claude extra |
+| `check_billing` | what the month has cost, from the provider's billing API | `OPENAI_ADMIN_KEY` or `ANTHROPIC_ADMIN_KEY` |
+| `cluster_stats` | what is free on your Slurm clusters, and whether your jobs are running | an ssh ControlMaster to each host in `~/.ssh/config` |
+
+The Plugins section ticks Slack and email the first time through, asks each ticked plugin
+only for what matters, and unticking one that is on turns it off, after asking. Each plugin is two files in
+`~/.local/share/jarvis/tools/`: a one-line `.py` and a commented `.toml` of its settings,
+which you can edit by hand. Secrets stay in `secrets.toml`. Changes count from the next
+call, with no restart. From the command line: `jarvis plugins install NAME`,
+`jarvis plugins remove NAME`, and `jarvis plugins` to see which are on — see
+[[Command Line Reference]].
+
+Upgrading from before plugins, when these were settings (`CLUSTERS`, `SLACK_CHANNEL_ID`,
+`BILLING_MONTHLY_BUDGET`, …): `jarvis doctor` names any still in `config.toml`, and
+`jarvis plugins install --from-settings` moves them into the plugins' files and turns on
+every one that was offered before.
+
+You can also give Jarvis a tool of your own by asking for one on a call; see
+[[Custom Tools]].
 
 ## Settings
 
@@ -78,6 +114,11 @@ all Gmail and Calendar access.
 `jarvis config set KEY VALUE` changes a setting. Use `--stdin` for secrets so they do not
 appear in shell history. [`configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
 describes every key.
+
+Two settings are worth a look if you do not speak English on calls or prefer a 12-hour
+clock: `TRANSCRIPTION_LANGUAGE` (an ISO-639-1 code such as `de`, for the call log's
+transcription, which `recall` and the memory read; blank lets the transcriber guess) and
+`CLOCK_FORMAT` (`24h` or `12h`, how Jarvis writes and tends to say the time).
 
 During an authorized call, Jarvis can change a limited set of settings, including its
 voice, turn-taking behavior, and task model. Credentials, caller access, the PIN, and other
@@ -87,11 +128,13 @@ security-sensitive settings are protected. Use `jarvis config lock KEY` or
 ## Where Jarvis keeps its files
 
 Jarvis follows the XDG directory layout on Linux and macOS and honors each `XDG_*_HOME`
+you set (an empty or relative one is ignored). `jarvis config path` prints where each
+directory is on this machine.
 
 | Directory | What is in it |
 |---|---|
 | `~/.config/jarvis` (`JARVIS_HOME`) | `config.toml`, `secrets.toml`, the PIN, the Google client file |
-| `~/.local/share/jarvis` (`DATA_DIR`) | tasks and their reports, call transcripts, the memory, sign-in tokens |
+| `~/.local/share/jarvis` (`DATA_DIR`) | tasks and their reports, call transcripts, the memory, sign-in tokens, plugins and your own tools (`tools/`) |
 | `~/.local/state/jarvis` (`STATE_DIR`) | logs, the restart record, the approval bridge's socket |
 | `~/.cache/jarvis` (`CACHE_DIR`) | what can be downloaded again |
 
@@ -102,7 +145,9 @@ so keep it out of a dotfiles repository.
 
 Voice calls incur OpenAI API charges. Coding-agent tasks count against your Claude or
 ChatGPT subscription limits by default. They are billed per token instead if you set
-`ANTHROPIC_API_KEY` or `CODEX_API_KEY`.
+`ANTHROPIC_API_KEY` or `CODEX_API_KEY`. `SUBAGENT_MAX_BUDGET_USD` (10 by default) caps what
+one Claude task may spend, as a guard against a runaway; on a subscription it is the SDK's
+estimate of what the task would have cost, not a charge.
 
 ## Related
 
