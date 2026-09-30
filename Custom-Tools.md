@@ -1,13 +1,13 @@
 A custom tool is a Python file that gives the voice model a new ability it can use during
 the call. For example, it could check the tide, read out a countdown, or check a device on
-your network. It answers in the second or two before a silence gets awkward, where a
+your network. It answers within a second or two, before a silence gets awkward. A
 dispatched task would take half a minute. For anything that can wait, a task is still the
 better choice. See
-[One routing decision](https://github.com/wak31415/keryx/blob/main/docs/tools.md#one-routing-decision).
+[how the voice model decides between answering and starting a task](https://github.com/wak31415/keryx/blob/main/docs/tools.md#one-routing-decision).
 
-A custom tool belongs to you, not to Keryx. It is stored with your data, is not committed
-to the repository, and is not included when someone else clones Keryx. The plugins are
-custom tools of the same kind (see [below](#plugins-are-custom-tools-too)).
+A custom tool belongs to you, not to Keryx. It's stored with your data, isn't committed
+to the repository, and isn't included when someone else clones Keryx. The plugins are
+custom tools of the same kind (see [plugins are custom tools too](#plugins-are-custom-tools-too)).
 
 ## Asking for one out loud
 
@@ -37,7 +37,7 @@ stored beside the tools.
 ## Writing one by hand
 
 A tool file is a self-contained module. Decorate a function with `@custom_tool`. The
-following example is complete and loads as written. It is a countdown to the dates listed
+following example is complete and loads as written. It's a countdown to the dates listed
 in a settings file beside the tool:
 
 `~/.local/share/keryx/tools/countdown.py`
@@ -101,7 +101,7 @@ uv run python -c "import runpy, pathlib; \
 
 The worked examples [[check_billing|Worked-Example-check_billing]] and
 [[cluster_stats|Worked-Example-cluster_stats]] are larger tools written in the same way.
-Both now ship as plugins.
+Both ship as plugins.
 
 ### The decorator
 
@@ -113,16 +113,16 @@ Both now ship as plugins.
 | `name` | the function's name | What the model calls it: letters, digits, `_` and `-`, up to 64 characters |
 | `description` | required | Everything the model knows about the tool. Must not be empty |
 | `parameters` | no arguments | A JSON-schema object (`"type": "object"`) for the arguments |
-| `needs_pin` | `True` | The gate (see [below](#the-gate-needs_pin)). Must be exactly `True` or `False` |
-| `timeout_s` | `20` | How long the caller waits before the model is told the tool did not answer |
+| `needs_pin` | `True` | The gate (see [the gate: `needs_pin`](#the-gate-needs_pin)). Must be exactly `True` or `False` |
+| `timeout_s` | `20` | How long the caller waits before the model is told the tool didn't answer |
 | `silent` | `False` | Submit the result without a spoken turn. Only for bookkeeping the caller has already heard. Almost never needed |
 
 Write the description for a voice model. It should say when to call the tool, how to say
 the result (usually one sentence), and what *not* to say. Keryx follows one rule here:
-**one action is one sentence**. The common failure is not silence, but the model restating
+**one action is one sentence**. The common failure isn't silence, but the model restating
 a result or reading out fields nobody asked for. The skill covers the wording in detail.
 
-If a tool may need more than `timeout_s` seconds, it is not a voice tool. Ask for that work
+If a tool may need more than `timeout_s` seconds, it isn't a voice tool. Ask for that work
 as a task instead.
 
 ### The handler
@@ -136,21 +136,21 @@ The handler receives `(ctx, args)`:
 
 It can be `async def` or a plain `def`. A plain function runs in a thread, so blocking I/O
 is safe there. The handler returns a small dict for the model to speak from. Use short
-strings and numbers, not a page of JSON. Keryx wraps a value that is not a dict as
-`{"result": ...}` and converts anything that is not valid JSON to a string. To report a
+strings and numbers, not a page of JSON. Keryx wraps a value that isn't a dict as
+`{"result": ...}` and converts anything that isn't valid JSON to a string. To report a
 failure, return `{"error": "a sentence the model can say"}`. If the handler raises an
 exception or exceeds its timeout, Keryx catches it and returns an error to the model. The
 call continues. The exception's message can reach the model, so it should never contain a
 secret.
 
 A tool can import only what Keryx's own environment provides: the standard library,
-`httpx`, `numpy`, `pydantic` and Keryx itself. Do not install packages into Keryx's
+`httpx`, `numpy`, `pydantic` and Keryx itself. Don't install packages into Keryx's
 environment for a tool. Keep the module level to definitions, because every call imports
 the file again.
 
 ## The gate: `needs_pin`
 
-Caller ID is spoofable, so this is the one security decision in the file. It is enforced in
+Caller ID is spoofable, so this is the one security decision in the file. It's enforced in
 code, not in the description.
 
 - **`needs_pin=True`** (the default): the tool answers only after the caller has given the
@@ -160,7 +160,7 @@ code, not in the description.
 - **`needs_pin=False`**: the tool answers anyone who calls. Use it only for information that
   is public anyway, such as the weather, the tide, a public timetable or a calculation.
 
-If you are unsure, keep the default. The finer trust levels used by the built-in tools are
+If you're unsure, keep the default. The finer trust levels used by the built-in tools are
 deliberately not available here. The gate is a yes or no that you can check at a glance.
 
 ## Settings and secrets
@@ -170,7 +170,7 @@ countdown example reads `countdown.toml` through `Path(__file__).with_suffix(".t
 plugins use the same pattern. Add a comment for every key. Because the handler reads the
 file on each call, an edit takes effect immediately.
 
-**A secret never goes in the `.py` file.** Store it in a file beside the tool that is not a
+**A secret never goes in the `.py` file.** Store it in a file beside the tool that isn't a
 `.py` file, such as `tides.key`, set it to `chmod 600`, and read it in the handler. It does
 not belong in Keryx's `config.toml` or `secrets.toml`: `keryx config set` accepts only
 Keryx's own settings, and the running service may not write a secret at all. To have
@@ -189,20 +189,20 @@ if not KEY.is_file():
 
 `keryx tools` then lists that file as refused, with your message as the reason.
 
-## What is refused
+## What's refused
 
 A problem in one file affects only that file. The loader logs the problem and skips the
 file, and the call continues with every other tool. It refuses:
 
 - **A built-in tool's name**, whether or not this machine offers that tool. No custom tool
   can replace `submit_pin` or `dispatch_task`. When two files define the same name, the
-  first file in alphabetical order wins and the second file is refused. Do not reuse a
+  first file in alphabetical order wins and the second file is refused. Don't reuse a
   plugin's name either.
 - **A file or directory that anyone other than you can write.** This covers a file owned by
   another user, or one with group or world write permission. Loading a file runs its code
   inside the service, so Keryx refuses it without reading it. The fix is usually
   `chmod go-w`.
-- **A broken file**, meaning one that will not import, defines no tool, or has an invalid
+- **A broken file**, meaning one that won't import, defines no tool, or has an invalid
   name, description, `parameters`, `needs_pin` or `timeout_s`.
 
 ## Checking them: `keryx tools`
@@ -235,7 +235,7 @@ uv run keryx plugins install NAME --template     # write the settings and a draf
 uv run keryx plugins remove NAME                 # off; its settings are kept for next time
 ```
 
-`keryx plugins install` knows only those four plugins. It is not a general installer. To
+`keryx plugins install` knows only those four plugins. It isn't a general installer. To
 change a plugin, edit its `.toml`, never its `.py`. A plugin's secrets stay in
 `secrets.toml` (`keryx config set KEY --stdin`), and the Gmail sign-in stays in its own
 file. Only you can install or remove a plugin from a terminal, because the running service
@@ -254,6 +254,6 @@ To use tools that someone else wrote, see [[Sharing Custom Tools]].
 A custom tool is code that Keryx runs inside the service, with everything the service can
 reach. A subagent that can write one could equally edit Keryx's source. What a tool reads,
 and who may hear it, is decided by the file. `keryx tools` shows what each file declares.
-See `SECURITY.md`,
-["Your own voice tools are code Keryx runs"](https://github.com/wak31415/keryx/blob/main/SECURITY.md),
+See
+[what SECURITY.md says about your own tools](https://github.com/wak31415/keryx/blob/main/SECURITY.md#what-keryx-may-change-about-itself)
 and [[Security Model]].
