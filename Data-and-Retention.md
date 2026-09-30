@@ -108,7 +108,7 @@ combine `--transcripts-only` and `--tasks-only`.
 
 A finished task stays until Keryx has told you its result. Keryx records when it told you,
 and a task it hasn't told you about is never pruned. `keryx forget` reports how many tasks
-it kept for this reason. Keryx's own housekeeping tasks and cancelled tasks follow the
+it kept for this reason. Keryx's own housekeeping tasks and canceled tasks follow the
 normal schedule.
 
 Nothing prunes `DATA_DIR/tools/`. A plugin's settings stay until you delete the files, and
