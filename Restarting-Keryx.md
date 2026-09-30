@@ -1,5 +1,3 @@
-# Restarting Keryx
-
 Changes to Python files do not take effect until Keryx restarts. Because Keryx may have
 made the change itself, the restart flow includes status reporting and recovery checks.
 

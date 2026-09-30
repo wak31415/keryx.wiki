@@ -1,5 +1,3 @@
-# Keryx
-
 A personal voice agent you can reach by phone, in two layers: **Keryx** is the service, and
 **Lyra** is the assistant you talk to (name it anything with `keryx config set
 ASSISTANT_NAME …`). Lyra answers simple questions during the call and hands larger tasks to

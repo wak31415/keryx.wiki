@@ -1,5 +1,3 @@
-# Worked example: `check_billing`
-
 This example shows how to build a read-only API tool with responses designed for speech.
 It also demonstrates how to convert expected failures into useful messages instead of
 raising exceptions. `check_billing` is a **plugin**: off until you turn it on, and then an

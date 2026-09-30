@@ -1,5 +1,3 @@
-# Google Workspace MCP
-
 Google integration is optional and has two parts that share your Google Cloud client. In
 `keryx setup`, the Google section connects the agents, and the email half is the
 `check_email` plugin in the Plugins section; the commands below do each on its own.

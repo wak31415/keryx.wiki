@@ -1,5 +1,3 @@
-# Sharing custom tools
-
 This page describes one suggested way to publish [[Custom Tools]] for other people to use.
 Keryx has no registry, marketplace or install-from-URL command. `keryx tools` only lists
 and checks the files already in your tools directory. `keryx plugins install` knows only

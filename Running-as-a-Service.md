@@ -1,5 +1,3 @@
-# Running as a service
-
 `uv run keryx serve` is suitable for local testing, but the process stops with the
 terminal and does not return after a reboot. It also cannot restart itself without a
 service manager. For regular use, install Keryx as a system service.

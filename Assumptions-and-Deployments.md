@@ -1,5 +1,3 @@
-# Assumptions and supported deployments
-
 Keryx is designed for one person on one machine. Review these limitations before choosing
 where and how to run it.
 

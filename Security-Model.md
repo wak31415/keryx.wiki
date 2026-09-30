@@ -1,5 +1,3 @@
-# Security model
-
 Keryx accepts requests by phone and can run commands with your user permissions. This
 page summarizes the resulting security model. For the authoritative threat model and
 reporting scope, see

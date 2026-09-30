@@ -1,5 +1,3 @@
-# Command line reference
-
 `uv run keryx --help` lists the available commands, and `keryx <command> --help` lists
 the flags for a command. `uv run keryx --version` prints the installed version. Read-only
 commands such as `tasks`, `memory`, `doctor`, `approvals`, `restart --status`,

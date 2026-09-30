@@ -1,5 +1,3 @@
-# The approval bridge
-
 The approval bridge lets you respond by phone when Claude Code is waiting for input and
 you are away from the keyboard. After five minutes, Keryx calls you, reads the question,
 and accepts your answer through the keypad.

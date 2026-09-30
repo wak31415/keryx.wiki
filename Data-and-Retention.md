@@ -1,5 +1,3 @@
-# Data and retention
-
 ## What is stored
 
 Keryx uses four XDG directories on both Linux and macOS. Run `keryx config path` to see

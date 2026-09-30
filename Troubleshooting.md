@@ -1,5 +1,3 @@
-# Troubleshooting
-
 Start with:
 
 ```bash

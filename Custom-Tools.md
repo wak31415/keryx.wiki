@@ -1,5 +1,3 @@
-# Custom tools
-
 A custom tool is a Python file that gives the voice model a new ability it can use during
 the call. For example, it could check the tide, read out a countdown, or check a device on
 your network. It answers in the second or two before a silence gets awkward, where a

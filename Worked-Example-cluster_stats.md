@@ -1,5 +1,3 @@
-# Worked example: `cluster_stats`
-
 This example reads Slurm cluster status. It is a **plugin**, off until you turn it on, and
 then an ordinary tool in your tools directory like the ones in [[Custom Tools]]. It is also
 a useful reference for tools that must reach another machine safely; the ssh guard design
