@@ -34,7 +34,6 @@ a coding agent is setting Keryx up for you, start it from
 `~/.config/keryx/config.toml` and `secrets.toml`. `uv run keryx doctor` says what's left.
 
 - **[[Setup]]** — the phone, the PIN, Google, the plugins, and what it costs.
-- **[[Upgrading]]** — the steps to take when you upgrade an existing install.
 
 ## Running it
 

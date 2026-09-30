@@ -177,7 +177,6 @@ have cost, not an actual charge.
 
 ## Related
 
-- [[Upgrading]] — the steps to take when you upgrade an existing install.
 - [[Command Line Reference]] — every `keryx` command, including the `config`, `auth`, and
   `memory seed` commands a coding agent uses to set Keryx up.
 - [[Google Workspace MCP]] — the Google sign-ins in depth.

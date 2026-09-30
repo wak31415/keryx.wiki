@@ -5,7 +5,6 @@
 **Setting up**
 
 - [[Setup]]
-- [[Upgrading]]
 - [Every setting](https://github.com/wak31415/keryx/blob/main/docs/configuration.md)
 
 **Running it**

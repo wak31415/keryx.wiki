@@ -49,8 +49,6 @@ On Linux, `journalctl --user -u keryx` also shows the unit's own view.
 
 ## Common cases
 
-- **`keryx serve` refuses: "still holds Keryx's files from when it was Jarvis"** — the
-  install dates from before the rename. Run `uv run keryx migrate`; see [[Upgrading]].
 - **The call connects but nobody speaks** — the media socket was rejected. Check that the
   caller is in `ALLOWED_CALLERS`, and that the webhook URL matches `PUBLIC_HOST` exactly.
 - **Twilio shows 403** — signature validation failed. The tunnel host and the configured
@@ -101,9 +99,6 @@ On Linux, `journalctl --user -u keryx` also shows the unit's own view.
   `keryx config set KEY --stdin` or `keryx auth login gmail`.
 - **`keryx plugins install` says `only the owner may install a plugin`** — it ran inside a
   Keryx task. Only you, at your own terminal, can install or remove plugins.
-- **Slack, billing, or cluster stats stopped after an upgrade** — their old settings
-  (`SLACK_CHANNEL_ID`, `BILLING_MONTHLY_BUDGET`, `CLUSTERS`, …) are no longer read. Run
-  `uv run keryx plugins install --from-settings`; see [[Upgrading]].
 - **`cluster_stats` says the login has expired** — it only asks over an ssh ControlMaster
   that you already have open, and never opens a connection of its own. To bring the
   master up, log in to that host in a terminal. `keryx plugins hosts` shows which masters
@@ -164,7 +159,6 @@ On Linux, `journalctl --user -u keryx` also shows the unit's own view.
 
 ## Related
 
-- [[Upgrading]] — the steps to take when you upgrade an existing install.
 - [[Command Line Reference]] — every command, and which ones work while the server is
   down.
 - [[Running as a Service]] — the units, and where each one writes.
