@@ -20,7 +20,7 @@ page provides a practical overview.
 - **Signature validation cannot be switched off behind the tunnel.** With
   `DEBUG_SKIP_TWILIO_VALIDATION=true` and `PUBLIC_HOST` set, `keryx serve` refuses to start
   the phone channel and `keryx doctor` reports a hard failure.
-- **Caller ID is spoofable**, so `ALLOWED_CALLERS` is not authentication: anyone who fakes
+- **Caller ID is spoofable**, so `ALLOWED_CALLERS` is not authentication: anyone who spoofs
   an allowed number reaches the voice model. The PIN is what protects the phone.
 - **Secrets stay in files only you can read.** Keys and tokens are in
   `~/.config/keryx/secrets.toml` (0600, in an 0700 directory; keep it out of a dotfiles

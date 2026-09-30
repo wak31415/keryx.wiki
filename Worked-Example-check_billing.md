@@ -21,7 +21,7 @@ nothing — and it never puts a key, or any part of one, in its answer or in the
 | `src/keryx/plugins/billing.py` | the tool: its description, its one parameter, and `check_billing_tool`, which reads the TOML and builds the reader |
 | `src/keryx/plugins/templates/check_billing.py` | the one-line `.py` that `keryx plugins install` copies in |
 | `src/keryx/plugins/templates/check_billing.toml` | the commented settings file it copies in beside it |
-| `tests/integrations/test_billing.py`, `tests/plugins/test_billing.py` | the client against fake responses; the tool through a fake `BillingReader` |
+| `tests/integrations/test_billing.py`, `tests/plugins/test_billing.py` | the client against canned API responses; the tool through a stand-in `BillingReader`, so no test reaches the real billing API |
 
 The row for it in `PLUGINS` (`src/keryx/plugins/__init__.py`) names its keys, how each is
 validated, and its two secrets. The installed `.py` is only an import, so a fix to Keryx
