@@ -42,11 +42,7 @@ On Linux, `journalctl --user -u keryx` has the unit's own view as well.
 ## Common cases
 
 - **`keryx serve` refuses: "still holds Keryx's files from when it was Jarvis"** — the
-  service was called Jarvis until 2026-09-29, and its files are still in `~/.config/jarvis`
-  and its siblings. `uv run keryx migrate --dry-run` shows the move; without `--dry-run` it
-  stops `jarvis.service`, moves everything, and starts `keryx.service` in its place. A
-  `jarvis` command left over says the same. `JARVIS_HOME` set in your environment is
-  refused too: rename it to `KERYX_HOME`.
+  install dates from before the rename. Run `uv run keryx migrate`; see [[Upgrading]].
 - **The call connects but nobody speaks** — the media socket was rejected. Check the caller
   is in `ALLOWED_CALLERS` and that the webhook URL matches `PUBLIC_HOST` exactly.
 - **Twilio shows 403** — signature validation failed; the tunnel host and the configured
@@ -95,12 +91,9 @@ On Linux, `journalctl --user -u keryx` has the unit's own view as well.
   `keryx config set KEY --stdin` or `keryx auth login gmail`.
 - **`keryx plugins install` says `only the owner may install a plugin`** — it was run
   inside a Keryx task. Installing and removing plugins is for you at your own terminal.
-- **Slack, billing or cluster stats stopped after an upgrade** — they were settings before
-  they were plugins (`SLACK_CHANNEL_ID`, `BILLING_MONTHLY_BUDGET`, `CLUSTERS`, …), and
-  nothing reads those now. `keryx doctor` names any still in `config.toml` under
-  *retired settings*, and `keryx serve` logs them at startup. `keryx plugins install
-  --from-settings` moves them into the plugins' files and turns on every one that was
-  offered before.
+- **Slack, billing or cluster stats stopped after an upgrade** — their old settings
+  (`SLACK_CHANNEL_ID`, `BILLING_MONTHLY_BUDGET`, `CLUSTERS`, …) are no longer read. Run
+  `uv run keryx plugins install --from-settings`; see [[Upgrading]].
 - **`cluster_stats` says the login has expired** — it only asks over an ssh ControlMaster
   you already have open, and never opens a connection of its own. Log in to that host in a
   terminal to bring the master up; `keryx plugins hosts` shows whose master is up now.
