@@ -1,6 +1,7 @@
-Keryx is a personal voice agent you can reach by phone. It has two layers: **Keryx** is the
-service, and **Lyra** is the assistant you talk to. You can give the assistant any name
-with `keryx config set ASSISTANT_NAME …`.
+Keryx is a personal voice agent you can reach by phone. *Keryx* (κῆρυξ) is Ancient Greek for
+a herald: a messenger who carries word back and forth. The messenger you talk to on the
+line is called Lyra by default, and you can rename it with
+`keryx config set ASSISTANT_NAME …`.
 
 Lyra answers simple questions during the call and hands larger tasks to Claude Code or
 Codex on your machine. If a task finishes after you hang up, Keryx can call you back with
