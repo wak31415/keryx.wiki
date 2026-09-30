@@ -1,122 +1,160 @@
-Keryx accepts requests by phone and can run commands with your user permissions. This
-page summarizes the resulting security model. For the authoritative threat model and
-reporting scope, see
-[`SECURITY.md`](https://github.com/wak31415/keryx/blob/main/SECURITY.md); this
-page provides a practical overview.
+Keryx takes requests by phone and runs them as you, with your user permissions. Who can
+reach it, and what they can make it do, is the security question. For the full threat model
+and what counts as a vulnerability, see
+[`SECURITY.md`](https://github.com/wak31415/keryx/blob/main/SECURITY.md).
 
-- **The subagents run as you.** Claude runs with `permission_mode="bypassPermissions"` and
-  Codex with its sandbox off, so a task has your full user access to files, repos, and the
-  network. Treat "who can reach Keryx" as "who can run commands on this machine".
-- **What the tunnel exposes** is only: `/twilio/voice` (Twilio signature-validated *and*
-  caller-allowlisted), `/twilio/status` (signature-validated only — it carries no caller to
-  check), `/twilio/media` (needs a one-time, 60-second stream token minted by
-  `/twilio/voice` for the same call; a socket that has not presented one within five
-  seconds is closed), `/reports/{id}?t=…` (HMAC-signed link, the one sent by SMS when
-  `SMS_ENABLED` is on), and `/health`, which is unauthenticated and answers with `ok` plus
-  the number of live sessions. FastAPI's interactive docs and `/openapi.json` are switched
-  off, so the tunnel does not hand out a list of the routes above.
-- **Signature validation cannot be switched off behind the tunnel.** With
-  `DEBUG_SKIP_TWILIO_VALIDATION=true` and `PUBLIC_HOST` set, `keryx serve` refuses to start
-  the phone channel and `keryx doctor` reports a hard failure.
-- **Caller ID is spoofable**, so `ALLOWED_CALLERS` is not authentication: anyone who spoofs
+## The basics
+
+- **Tasks run as you.** They run with your full user permissions and never stop to ask
+  for approval. Codex runs without its sandbox. A task can reach your files, your
+  repositories, and the network. So anyone who can make Keryx start a task can run
+  commands on this machine.
+- **Caller ID can be spoofed.** `ALLOWED_CALLERS` isn't authentication: anyone who spoofs
   an allowed number reaches the voice model. The PIN is what protects the phone.
+- **Signature validation can't be switched off behind the tunnel.** If
+  `DEBUG_SKIP_TWILIO_VALIDATION=true` and `PUBLIC_HOST` is set, `keryx serve` refuses to
+  start the phone channel, and `keryx doctor` reports a hard failure.
 - **Secrets stay in files only you can read.** Keys and tokens are in
-  `~/.config/keryx/secrets.toml` (0600, in an 0700 directory; keep it out of a dotfiles
-  repository), never on a command line, never printed back and never logged. Caller
-  numbers are masked to their last four digits wherever they are written down.
+  `~/.config/keryx/secrets.toml`, with mode 0600 in a directory with mode 0700. Keep that
+  directory out of any dotfiles repository. Secrets are never taken on a command line,
+  never printed back, and never logged. Wherever a caller's number is written down, it's
+  masked to its last four digits.
+
+## What the tunnel exposes
+
+The tunnel exposes only these routes:
+
+| Route | What protects it |
+|---|---|
+| `/twilio/voice` | Twilio's signature, and the caller must be in `ALLOWED_CALLERS` |
+| `/twilio/status` | Twilio's signature only, because it carries no caller to check |
+| `/twilio/media` | A one-time stream token that `/twilio/voice` issues for the same call, valid for 60 seconds. A connection that doesn't present one within five seconds is closed. |
+| `/reports/{id}?t=…` | A signed link. It's the link Keryx texts you when `SMS_ENABLED` is on. |
+| `/health` | Nothing. It answers `ok` and the number of live sessions. |
+
+The interactive API docs and `/openapi.json` are switched off, so the tunnel doesn't
+publish a list of these routes.
 
 ## Three levels of trust
 
-Each call has one of three trust levels. Tools require a minimum level:
+Each call has one of three trust levels, and each tool needs a minimum level:
 
-| Level | What earns it | What it adds |
+| Level | How a call gets it | What it adds |
 |---|---|---|
-| `NONE` | an inbound call, before the PIN | reading: the standing briefing and the tools that read it back |
-| `POSSESSION` | a call Keryx placed to one of your own numbers | answering the question a task came back with, a call back on that number, marking results as told, a keypad answer to a waiting approval |
-| `FULL` | the PIN, given on this call | everything: dispatching work, `recall`, the Slack and email plugins, restarts, settings, and the memory update after the call |
+| `NONE` | An inbound call, before the PIN | Reading: the standing briefing, and the tools that read it back |
+| `POSSESSION` | A call Keryx placed to one of your own numbers | Answering the question a task came back with, a call back on that number, marking results as heard, and a keypad answer to a waiting approval |
+| `FULL` | The PIN, given on this call | Everything: starting work, searching past calls, the Slack and email plugins, restarts, settings, and the memory update after the call |
 
-**The PIN is the line between reading and acting.** With `BRIEFING_BEFORE_PIN` on (the
-default) a call opens knowing what Keryx knows: results you have not heard, the memory,
-your project names and briefs, and your installed skills, and `list_tasks`,
-`get_task_status`, `get_task_result`, and `list_projects` answer without the PIN. This
-avoids requiring a PIN for read-only calls, but someone who spoofs an allowed caller ID
-could hear that information. Set `BRIEFING_BEFORE_PIN=false` to require the PIN before
-sharing the briefing or enabling those four tools.
+### The PIN is the line between reading and acting
 
-**Until a PIN exists, none of this information is read aloud**, regardless of the
-`BRIEFING_BEFORE_PIN` setting.
+With `BRIEFING_BEFORE_PIN` on (the default), a call starts out knowing what Keryx knows:
+the results you haven't heard yet, the memory, your project names and briefs, and your
+installed skills. Before the PIN, the call can also list your tasks and projects, and
+read a task's status or result.
 
-**`recall` stays behind the PIN.** The briefing is bounded and curated — `keryx memory`
-shows it and you can prune it. `recall` is an unbounded search the caller steers, over every
-transcript Keryx has written, which makes it unsuitable for access before authentication.
+This means you don't need the PIN just to ask how things are going. The cost is that
+someone who spoofs an allowed caller ID could hear that information. If you set
+`BRIEFING_BEFORE_PIN=false`, the call gets none of the briefing and none of those tools
+until the PIN is given.
 
-**Possession is a call Keryx dialled, proved by a token.** The single-use stream token
-Keryx mints for its own outbound call records that it placed the call and which number it
-dialled; Twilio's `From`/`To` count for nothing. Possession does not buy starting work,
-`recall`, Slack, restarts, or a call to a number chosen during the call — those need the
-PIN.
+**Until a PIN exists, none of this is read aloud**, whatever `BRIEFING_BEFORE_PIN` says.
 
-**Voicemail cannot act.** An answering machine can pick up an outbound call and be read a
-result, and that is all it gets: before acting on anything *said* at `POSSESSION`, Keryx
-wants one keypress earlier in the same call. When a menu and the PIN both want the keypad,
-press **`*`** to give it to the PIN and `*` again to hand it back; `*` is never part of a
-PIN or a menu option. Saying the PIN out loud always works too.
+### Searching past calls needs the PIN
 
-**Unauthorized calls cannot change memory.** Keryx does not run a memory update for a
-call that never provided the PIN. It keeps the transcript for auditing, but excludes it
-from `recall`.
+The briefing is bounded and curated: `keryx memory` shows it, and you can prune it. A
+search of past calls (`recall`) is different. It's an unbounded search over every
+transcript Keryx has written, and the caller decides what to search for. That's why it
+always needs the PIN.
 
-Of the built-in tools, three answer at every level whatever the setting: `web_search`,
-`submit_pin` and `end_session`. A test walks every registered tool, so a new built-in is
-gated unless it is added to a list on purpose. Of the plugins, `check_billing` and
-`cluster_stats` answer before the PIN too — they read a number and change nothing — while
-`send_to_slack` and `check_email` wait for it. A tool of your own waits for the PIN unless
-its file says `needs_pin=False`. Announcements follow the same rules: news goes to any
-call, and restart confirmations and approval escalations only to a call at `POSSESSION` or
-above.
+### Possession comes only from a call Keryx placed
+
+When Keryx dials one of your numbers, it records that fact in the call's one-time stream
+token. That record is the only way a call gets possession. The caller ID and the numbers
+Twilio reports play no part.
+
+Possession doesn't allow starting work, searching past calls, Slack, restarts, or a call
+back to a number chosen during the call. Those need the PIN.
+
+### Voicemail can't act
+
+An answering machine can pick up a call Keryx placed and hear a result, but that's all.
+Before Keryx acts on anything *said* on a call at `POSSESSION`, it wants one keypress
+earlier in the same call.
+
+When an approval menu and the PIN both want the keypad, press **`*`** to switch to PIN
+entry, and `*` again to switch back. `*` is never part of a PIN or a menu option. You can
+always say the PIN out loud instead.
+
+### A call without the PIN can't change the memory
+
+Keryx doesn't update its memory after a call that never gave the PIN. It keeps the
+transcript for auditing, but searches of past calls skip it.
+
+### Which tools need what
+
+Three built-in abilities work at every level, whatever the settings: web search, entering
+the PIN, and ending the call. Every other built-in tool is gated at one of the levels in
+the table.
+
+Of the plugins, `check_billing` and `cluster_stats` answer before the PIN, because they
+read a number and change nothing. `send_to_slack` and `check_email` wait for the PIN. A
+tool of your own waits for the PIN unless its file says `needs_pin=False`.
+
+Announcements follow the same rules. News goes to any call. Restart confirmations and
+approval requests go only to a call at `POSSESSION` or above.
 
 ## Plugins and your own tools
 
-Every `.py` file in `DATA_DIR/tools` is code Keryx imports inside the service at the start
-of each call — the four plugins and any tool of your own alike (see [[Custom Tools]]).
-What guards them:
+Every `.py` file in `DATA_DIR/tools` is code that Keryx imports inside the service at the
+start of each call. That includes the four plugins and any tool of your own (see
+[[Custom Tools]]). These rules guard them:
 
-- **A file or directory anyone but you could write is refused unread**, because loading it
-  runs its code.
-- **No tool can take a built-in's name**, so nothing there can stand in for `submit_pin` or
-  `dispatch_task`.
-- **Each file decides who may hear it.** `needs_pin` defaults to on; a tool that turns it
-  off answers anyone who rings, so read what `keryx tools` says about each one.
-- **Only you, at your own terminal, install or remove a plugin.** `keryx plugins install`
-  and `remove` refuse inside a Keryx task. A subagent can still write into
-  `DATA_DIR/tools` as it can write any file of yours, so this is a rule for Keryx's own
+- **A file or directory that anyone but you could write is refused unread**, because
+  loading a file runs its code.
+- **No tool can take a built-in tool's name**, so nothing there can replace PIN entry or
+  starting a task.
+- **Each file decides who may hear it.** `needs_pin` is on by default. A tool that turns it
+  off answers anyone who calls, so read what `keryx tools` says about each one.
+- **Only you, at your own terminal, can install or remove a plugin.** `keryx plugins
+  install` and `remove` refuse to run inside a Keryx task. A task can still write into
+  `DATA_DIR/tools`, as it can write any file of yours. This is a rule for Keryx's own
   commands, not a sandbox.
-- **A plugin's settings cannot smuggle anything in.** Every value written into its `.toml`
-  is validated and quoted first, and `cluster_stats`'s hosts and partitions must be bare
-  words, because both reach a remote shell. Its secrets are not in that file at all: they
-  stay in `secrets.toml`.
-- **`cluster_stats` never opens a connection of its own.** It checks the ControlMaster's
-  local socket (`ssh -O check`) first and reads only over that live master, in
-  `BatchMode`; a master that is not there is "the login has expired", said once and never
-  retried. The remote command is built from constants and allows only `squeue` and
-  `sinfo`.
+- **A plugin's settings can't smuggle anything in.** Every value written into its `.toml`
+  is validated and quoted first. `cluster_stats`'s hosts and partitions must be plain
+  words (letters, digits, `_`, `.`, and `-`), because both reach a remote shell. A plugin's secrets aren't in that file at all:
+  they stay in `secrets.toml`.
+- **`cluster_stats` never opens a connection of its own.** It first asks the local ssh
+  ControlMaster socket whether a login is open. It then reads only over that open login,
+  and never waits on a password prompt. If no login is open, it says that the login has
+  expired, once, and doesn't retry. The remote command is built from fixed text and can
+  run only `squeue` and `sinfo`.
 
 ## The PIN
 
-Say it or key it in. Keyed digits never enter the model's transcript, and a spoken PIN is
-written into the call log as `[PIN]`. It must be **6 to 8 digits and nothing else**:
-`keryx serve` refuses to start otherwise, and `keryx doctor` says which rule was broken.
+You can say the PIN or key it in. Keyed digits never enter the model's transcript, and a
+spoken PIN is written into the call log as `[PIN]`. A PIN must be **6 to 8 digits and
+nothing else**. Otherwise, `keryx serve` refuses to start, and `keryx doctor` says which
+rule the PIN breaks.
 
-It is not a setting, and nothing can change it once it exists. `keryx setup` asks for one
-at the keyboard; with none set, **the first call may key one in**, twice, and it is written
-once to `KERYX_HOME/pin` in a way the kernel refuses to repeat. After that only `keryx setup`,
-at the keyboard, replaces it, after two explicit yeses. SECURITY.md has
-[the accepted risk](https://github.com/wak31415/keryx/blob/main/SECURITY.md#setting-the-first-pin-on-the-first-call)
-— whoever calls first sets it — and how to avoid it.
+The PIN isn't a setting, and nothing can change it once it exists:
 
-**Per call**, three wrong entries end the call, and it stays locked even if the right PIN
-arrives afterwards. **Across calls**, every wrong PIN is counted in
-`DATA_DIR/pin-failures.json`, which survives a restart:
+- `keryx setup` asks for a PIN at the keyboard.
+- If there's no PIN, **the first call may key one in**, twice. Keryx writes it to
+  `~/.config/keryx/pin` only if that file doesn't exist yet, so a later call can't
+  overwrite it.
+- After that, only `keryx setup` at the keyboard can replace the PIN, after you confirm
+  twice.
+
+Whoever calls first sets the PIN. SECURITY.md explains
+[this accepted risk and how to avoid it](https://github.com/wak31415/keryx/blob/main/SECURITY.md#setting-the-first-pin-on-the-first-call).
+
+### Wrong PINs
+
+**On a single call**, three wrong entries end the call. After that, the call won't accept
+a PIN, not even the right one.
+
+**Across calls**, Keryx counts every wrong PIN in `DATA_DIR/pin-failures.json`, which
+survives a restart:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -124,46 +162,58 @@ arrives afterwards. **Across calls**, every wrong PIN is counted in
 | `PIN_FAILURE_WINDOW_HOURS` | 24 | how long a wrong PIN is remembered |
 | `PIN_LOCKOUT_MINUTES` | 60 | how long PIN entry stays locked |
 
-While it is locked every PIN is refused, the right one included, and nothing resets the
-count early. Keryx tells you once: spoken into a call that has already given the PIN,
-posted to Slack while the `send_to_slack` plugin is on, and by text when `SMS_ENABLED` is
-on. Someone who can spoof your number can repeatedly
-trigger the lockout, but cannot use it to bypass the PIN. If the alert was not you, see
+While PIN entry is locked, every PIN is refused, including the right one. Nothing resets
+the count early. Keryx tells you once:
+
+- it says so in a call that has already given the PIN;
+- it posts to Slack, if the `send_to_slack` plugin is on;
+- it sends a text, if `SMS_ENABLED` is on.
+
+Someone who can spoof your number can keep triggering the lockout, but they can't use it
+to get past the PIN. If the alert wasn't you, see
 [PIN and brute force](https://github.com/wak31415/keryx/blob/main/SECURITY.md#pin-and-brute-force)
-for recommended steps. At most `MAX_PHONE_SESSIONS` (2) calls run at once, limiting both
-parallel guesses and call costs.
+for what to do.
+
+At most `MAX_PHONE_SESSIONS` calls (2 by default) run at once. This limits both parallel
+guessing and call costs.
 
 ## What Keryx may change about itself
 
-On a call past the PIN, the voice model's `set_config` can change a few of Keryx's own
-settings — its voice, turn-taking, which model does the work — and so can a subagent running
-`keryx config set` in a task. Only *service-writable* keys; every credential, the PIN, who
-may call, `BRIEFING_BEFORE_PIN`, the approval allowlist, spending and retention are
-protected, and `keryx config unlock` cannot free them. A plugin's settings live in its own
-file (`DATA_DIR/tools/<name>.toml`), which `set_config` does not reach. It is a rule
-Keryx's own tools obey, not a sandbox: a subagent runs as you and can edit any file of
-yours.
+On a call after the PIN, you can ask Keryx to change a few of its own settings, such as
+its voice, its turn-taking, and the model that does the work. A task that runs
+`keryx config set` can do the same. Both may change only the settings the running service
+is allowed to write.
 
-The [[approval bridge|The-Approval-Bridge]] is the one path that lets a keypad digit cause
-a command to run, and it has its own allowlist, its own kill switch, and a rule that every
-failure means "do nothing". Read its page before you install the hook.
+Every credential, the PIN, who may call, `BRIEFING_BEFORE_PIN`, the approval allowlist,
+spending, and retention are protected, and `keryx config unlock` can't free them. A
+plugin's settings live in its own file (`DATA_DIR/tools/<name>.toml`), which a call can't
+change.
 
-## Reporting
+This is a rule that Keryx's own tools obey, not a sandbox. A task runs as you and can edit
+any of your files.
 
-A way for a caller without the PIN to act, change anything, or reach a subagent is in
-scope, and so is anything that confers possession on a call Keryx did not place. A caller
-*with* the PIN, or content that reaches a subagent you authorized, effectively having a
-shell as you is the design. Do not open an issue for a security problem; use the
-repository's **Security** tab → *Report a vulnerability*.
+The [[approval bridge|The-Approval-Bridge]] is the only way a keypad press can make a
+command run. It has its own allowlist and its own kill switch, and any failure means "do
+nothing". Read its page before you install the hook.
+
+## Reporting a vulnerability
+
+These are in scope:
+
+- any way for a caller without the PIN to act, change anything, or reach a task;
+- anything that gives possession to a call Keryx didn't place.
+
+A caller *with* the PIN effectively has a shell as you, and so does content that reaches a
+task you authorized. That's the design, not a vulnerability.
+
+Don't open a public issue for a security problem. Use the repository's **Security** tab,
+then *Report a vulnerability*.
 
 ## Related
 
-- [[Data and Retention]] — what is written to disk, what leaves the machine, and how to
+- [[Data and Retention]] — what's written to disk, what leaves the machine, and how to
   delete it.
 - [[Assumptions and Deployments]] — the single-owner model.
-- [[Troubleshooting]] — what a PIN lockout, a busy line and a refused `serve` look like.
-
----
-
-See the repository's `SECURITY.md` and the `CLAUDE.md` section *Trust has three levels*
-for the authoritative security policy.
+- [[Troubleshooting]] — what a PIN lockout, a busy line, and a refused `serve` look like.
+- [`SECURITY.md`](https://github.com/wak31415/keryx/blob/main/SECURITY.md) — the full
+  threat model.
