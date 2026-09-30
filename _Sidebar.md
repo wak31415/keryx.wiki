@@ -27,5 +27,3 @@
 - [[Custom Tools]]
 - [[Sharing Custom Tools]]
 - [[The Approval Bridge]]
-- [[check_billing|Worked-Example-check_billing]]
-- [[cluster_stats|Worked-Example-cluster_stats]]

@@ -99,10 +99,6 @@ uv run python -c "import runpy, pathlib; \
   print(tool.handler(None, {'event': 'the trip'}))"
 ```
 
-The worked examples [[check_billing|Worked-Example-check_billing]] and
-[[cluster_stats|Worked-Example-cluster_stats]] are larger tools written in the same way.
-Both ship as plugins.
-
 ### The decorator
 
 `custom_tool` is defined in

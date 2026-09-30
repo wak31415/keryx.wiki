@@ -65,10 +65,6 @@ a coding agent is setting Keryx up for you, start it from
   else's, and why you should read them first.
 - **[[The Approval Bridge]]** — answer Claude Code's prompts by phone when you're away from
   the keyboard.
-- **[[Worked Example check_billing|Worked-Example-check_billing]]** — a read-only API tool,
-  end to end.
-- **[[Worked Example cluster_stats|Worked-Example-cluster_stats]]** — a tool that reaches
-  another machine safely. It's off until you configure it.
 
 ## Corrections
 
