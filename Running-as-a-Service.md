@@ -1,11 +1,11 @@
 # Running as a service
 
-`uv run jarvis serve` is suitable for local testing, but the process stops with the
+`uv run keryx serve` is suitable for local testing, but the process stops with the
 terminal and does not return after a reboot. It also cannot restart itself without a
-service manager. For regular use, install Jarvis as a system service.
+service manager. For regular use, install Keryx as a system service.
 
 Both installers render a template from `ops/` into the user's own service directory, and
-`jarvis setup` offers to run the appropriate installer. You can safely run an installer
+`keryx setup` offers to run the appropriate installer. You can safely run an installer
 again to apply template changes.
 
 Two things are taken from where you run the installer, so run it from the shell whose tools
@@ -14,12 +14,12 @@ the subagents should have:
 - **`PATH`.** A service manager starts its units with a bare `PATH`, so the installer
   renders its own into them: subagents find what a terminal finds (nvm, Homebrew, conda,
   cargo, `~/.local/bin`…). **Re-run the installer after that changes.**
-- **Where things are.** The installer asks `jarvis config path --shell`, exactly as the
-  service will resolve it, and renders `JARVIS_HOME` and the four `XDG_*_HOME` into the
-  units. They log to `STATE_DIR/logs/` (`~/.local/state/jarvis/logs/` by default), where
-  `jarvis restart` reads them back. **Re-run it after changing any of those directories.**
+- **Where things are.** The installer asks `keryx config path --shell`, exactly as the
+  service will resolve it, and renders `KERYX_HOME` and the four `XDG_*_HOME` into the
+  units. They log to `STATE_DIR/logs/` (`~/.local/state/keryx/logs/` by default), where
+  `keryx restart` reads them back. **Re-run it after changing any of those directories.**
 
-`CLAUDE_CONFIG_DIR` is not one of them. Jarvis honours it wherever it reads the Claude
+`CLAUDE_CONFIG_DIR` is not one of them. Keryx honours it wherever it reads the Claude
 CLI's files (the stored login, `CLAUDE.md`, the skills, the Slack MCP server's config), but
 the units do not render it, so the service and its subagents see `~/.claude` unless the
 service's own environment sets it.
@@ -31,16 +31,16 @@ scripts/install-systemd.sh              # render + start both units
 scripts/install-systemd.sh --uninstall  # stop + remove them
 ```
 
-This renders `ops/systemd/jarvis.service` (runs `uv run --project <repo> jarvis serve`) and `ops/systemd/cloudflared.service` (the tunnel to `localhost:$PORT`)
+This renders `ops/systemd/keryx.service` (runs `uv run --project <repo> keryx serve`) and `ops/systemd/cloudflared.service` (the tunnel to `localhost:$PORT`)
 into `~/.config/systemd/user/`, enables both, and turns on lingering with `loginctl
 enable-linger` so they keep running with nobody logged in and come back after a reboot.
 Both restart on failure. Unit stdout/stderr go to
-`STATE_DIR/logs/{jarvis,cloudflared}.{out,err}.log` (and `journalctl --user -u jarvis`);
-Jarvis's own log is `STATE_DIR/logs/jarvis.log` (10 MB × 5 rotated files).
+`STATE_DIR/logs/{keryx,cloudflared}.{out,err}.log` (and `journalctl --user -u keryx`);
+Keryx's own log is `STATE_DIR/logs/keryx.log` (10 MB × 5 rotated files).
 
 The installer stops early if the named tunnel does not exist yet and prints the three
 `cloudflared` commands that create it. `CLOUDFLARE_TUNNEL` names the tunnel (default
-`jarvis`).
+`keryx`).
 
 ## macOS, launchd
 
@@ -49,12 +49,12 @@ scripts/install-launchd.sh              # render + load both agents
 scripts/install-launchd.sh --uninstall  # unload + remove them
 ```
 
-This renders `ops/launchd/dev.jarvis.agent.plist` (runs `uv run --project <repo> jarvis
-serve`) and `ops/launchd/dev.jarvis.tunnel.plist` (`ngrok http --domain=<PUBLIC_HOST>
+This renders `ops/launchd/dev.keryx.agent.plist` (runs `uv run --project <repo> keryx
+serve`) and `ops/launchd/dev.keryx.tunnel.plist` (`ngrok http --domain=<PUBLIC_HOST>
 <PORT>`) into `~/Library/LaunchAgents/` and hands them to `launchctl bootstrap`. Both have
 `RunAtLoad` and `KeepAlive`, so they start at login and restart if they die. launchd's own
-stdout/stderr go to `STATE_DIR/logs/{jarvis,ngrok}.{out,err}.log`; Jarvis's own log is
-`STATE_DIR/logs/jarvis.log` (10 MB × 5 rotated files).
+stdout/stderr go to `STATE_DIR/logs/{keryx,ngrok}.{out,err}.log`; Keryx's own log is
+`STATE_DIR/logs/keryx.log` (10 MB × 5 rotated files).
 
 The macOS tunnel agent uses **ngrok**, while the Linux service uses cloudflared. A reserved
 ngrok domain does not require a DNS zone, which simplifies setup on a laptop. The installer
@@ -66,31 +66,31 @@ ngrok config add-authtoken <your-token>   # from the ngrok dashboard
 ```
 
 then reserve a domain in the ngrok dashboard and set it with
-`uv run jarvis config set PUBLIC_HOST <that-domain>` (or in `jarvis setup`'s phone section).
+`uv run keryx config set PUBLIC_HOST <that-domain>` (or in `keryx setup`'s phone section).
 `CLOUDFLARE_TUNNEL` is not used there, and `scripts/dev.sh` still runs cloudflared on
-either platform. `jarvis doctor` accepts whichever tunnel binary it finds.
+either platform. `keryx doctor` accepts whichever tunnel binary it finds.
 
-Set `SERVICE_UNIT` if you rename the agent label, which defaults to `dev.jarvis.agent`.
+Set `SERVICE_UNIT` if you rename the agent label, which defaults to `dev.keryx.agent`.
 
 ## Which unit a restart talks to
 
 `SERVICE_MANAGER` picks the manager (`auto`, `systemd`, `launchd`, `none`) and
-`SERVICE_UNIT` names the unit or agent label (`jarvis.service` / `dev.jarvis.agent` by
+`SERVICE_UNIT` names the unit or agent label (`keryx.service` / `dev.keryx.agent` by
 default). `systemd` and `launchd` are taken at their word.
 
 `auto` asks whether **this process actually runs as the unit**, not merely whether
 `systemctl` or `launchctl` is on `PATH`: under systemd, its own cgroup names the unit
 beneath the user manager; under launchd, `XPC_SERVICE_NAME` equals the label. A
-`jarvis serve` you started in a terminal is not supervised, even on a machine where the
+`keryx serve` you started in a terminal is not supervised, even on a machine where the
 service is installed too, so asking *it* to restart itself ("restart yourself" on a call)
 refuses — otherwise it would restart the installed copy in its place, or a unit that is
-not there. `jarvis restart` and `jarvis doctor` run in a terminal and never inside the
-unit, so for them the question is whether the unit is installed, and `jarvis restart`
+not there. `keryx restart` and `keryx doctor` run in a terminal and never inside the
+unit, so for them the question is whether the unit is installed, and `keryx restart`
 restarts that one. Nothing to restart is the same as `none`, which is a supported mode
 with one consequence, described in [[Assumptions and Deployments]].
 
 ## Related
 
-- [[Restarting Jarvis]] — what happens when the unit is asked to restart, and why it
+- [[Restarting Keryx]] — what happens when the unit is asked to restart, and why it
   phones you back.
 - [[Troubleshooting]] — where the logs are and what the common failures look like.

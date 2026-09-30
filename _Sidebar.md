@@ -1,16 +1,16 @@
 **[[Home]]**
 
-[README](https://github.com/wak31415/jarvis-voice-agent)
+[README](https://github.com/wak31415/keryx)
 
 **Setting up**
 
 - [[Setup]]
-- [Every setting](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
+- [Every setting](https://github.com/wak31415/keryx/blob/main/docs/configuration.md)
 
 **Running it**
 
 - [[Running as a Service]]
-- [[Restarting Jarvis]]
+- [[Restarting Keryx]]
 - [[Command Line Reference]]
 - [[Google Workspace MCP]]
 - [[Troubleshooting]]

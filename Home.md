@@ -1,15 +1,17 @@
-# Jarvis
+# Keryx
 
-A personal voice agent you can reach by phone. Jarvis answers simple questions during the
-call and sends larger tasks to Claude Code or Codex on your machine. If the task finishes
-after you hang up, Jarvis can call you back with the result. Local, phone-free access on a
+A personal voice agent you can reach by phone, in two layers: **Keryx** is the service, and
+**Lyra** is the assistant you talk to (name it anything with `keryx config set
+ASSISTANT_NAME …`). Lyra answers simple questions during the call and hands larger tasks to
+Claude Code or Codex on your machine. If a task finishes after you hang up, Keryx can call
+you back with the result. Local, phone-free access on a
 Mac is in development on the
-[`feat/local-wakeword`](https://github.com/wak31415/jarvis-voice-agent/tree/feat/local-wakeword)
+[`feat/local-wakeword`](https://github.com/wak31415/keryx/tree/feat/local-wakeword)
 branch and is not part of `main`.
 
 Use this wiki for setup, configuration, security, and troubleshooting. For a project
 overview, installation quick start, and guide to writing tools, see the
-[README](https://github.com/wak31415/jarvis-voice-agent).
+[README](https://github.com/wak31415/keryx).
 
 Before you begin:
 
@@ -24,27 +26,27 @@ Before you begin:
 
 ## Setting up
 
-`uv run jarvis setup` asks for only what is still missing and saves as it goes; a coding
-agent doing it for you starts from `uv run jarvis setup --agent-instructions`. Settings
-live in `~/.config/jarvis/config.toml` and `secrets.toml`, and
-[`docs/configuration.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/configuration.md)
-describes every one. `uv run jarvis doctor` says what is left.
+`uv run keryx setup` asks for only what is still missing and saves as it goes; a coding
+agent doing it for you starts from `uv run keryx setup --agent-instructions`. Settings
+live in `~/.config/keryx/config.toml` and `secrets.toml`, and
+[`docs/configuration.md`](https://github.com/wak31415/keryx/blob/main/docs/configuration.md)
+describes every one. `uv run keryx doctor` says what is left.
 
-**[[Setup]]** walks through all of it: the phone, the PIN, Google, where Jarvis keeps its
+**[[Setup]]** walks through all of it: the phone, the PIN, Google, where Keryx keeps its
 files, and what it costs.
 
 ## Running it
 
 - **[[Running as a Service]]** — the systemd and launchd units, what they render, where
   they log, and which unit a restart talks to.
-- **[[Restarting Jarvis]]** — why it phones you back, how it knows whether the change
+- **[[Restarting Keryx]]** — why it phones you back, how it knows whether the change
   actually loaded, and the watchdog for the restart that never comes back.
-- **[[Command Line Reference]]** — every `jarvis` command and what it is for, including
-  `jarvis config`, `jarvis auth` and `jarvis memory seed`, which gives a new Jarvis a first
+- **[[Command Line Reference]]** — every `keryx` command and what it is for, including
+  `keryx config`, `keryx auth` and `keryx memory seed`, which gives a new Keryx a first
   memory.
-- **[[Google Workspace MCP]]** — Google for Jarvis: read-only email answers on a call, and
+- **[[Google Workspace MCP]]** — Google for Keryx: read-only email answers on a call, and
   Gmail and Calendar for Codex tasks. Optional.
-- **[[Troubleshooting]]** — start with `jarvis doctor`; then the logs, then the common
+- **[[Troubleshooting]]** — start with `keryx doctor`; then the logs, then the common
   cases.
 
 ## Security and data
@@ -58,7 +60,7 @@ files, and what it costs.
 
 ## Tools and advanced features
 
-- **[[Custom Tools]]** — give Jarvis a new ability on the phone: ask for one out loud or
+- **[[Custom Tools]]** — give Keryx a new ability on the phone: ask for one out loud or
   write one by hand, the PIN gate, and how the plugins fit in.
 - **[[Sharing Custom Tools]]** — a suggested way to publish your tools and install
   someone else's, and why you read them first.
@@ -72,7 +74,7 @@ files, and what it costs.
 ## Corrections
 
 Corrections are welcome, especially for inaccurate setup instructions. Please
-[open an issue](https://github.com/wak31415/jarvis-voice-agent/issues) in the repository.
+[open an issue](https://github.com/wak31415/keryx/issues) in the repository.
 Contributor requirements are documented in `CONTRIBUTING.md`. To report a security issue,
 use the repository's **Security** tab and select *Report a vulnerability* instead of
 opening a public issue.

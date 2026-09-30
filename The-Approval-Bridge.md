@@ -1,7 +1,7 @@
 # The approval bridge
 
 The approval bridge lets you respond by phone when Claude Code is waiting for input and
-you are away from the keyboard. After five minutes, Jarvis calls you, reads the question,
+you are away from the keyboard. After five minutes, Keryx calls you, reads the question,
 and accepts your answer through the keypad.
 
 This feature is optional and remains disabled until you install its hook. If the bridge
@@ -12,7 +12,7 @@ sequenceDiagram
     autonumber
     participant CC as Claude Code
     participant H as The hook
-    participant J as Jarvis
+    participant J as Keryx
     participant P as Your phone
 
     CC->>H: about to put a prompt on screen
@@ -41,16 +41,16 @@ scripts/install-claude-hook.sh              # add the hook to ~/.claude/settings
 scripts/install-claude-hook.sh --uninstall  # take it out again
 ```
 
-The installer copies `scripts/claude_hooks/jarvis_approval.py` into `~/.claude/hooks/` and
+The installer copies `scripts/claude_hooks/keryx_approval.py` into `~/.claude/hooks/` and
 merges the hook entries into `~/.claude/settings.json`, backing the file up first and
 leaving any hooks you already have alone. If you keep the Claude CLI's files elsewhere with
 `CLAUDE_CONFIG_DIR`, it uses that directory instead of `~/.claude`. It writes `STATE_DIR` as the service
-resolves it (`jarvis config path`) into the hook's command, so run it again if you move that. Nothing else is needed:
-`APPROVALS_ENABLED` defaults to on, and Jarvis binds the socket when it starts.
+resolves it (`keryx config path`) into the hook's command, so run it again if you move that. Nothing else is needed:
+`APPROVALS_ENABLED` defaults to on, and Keryx binds the socket when it starts.
 
 The installer copies the hook instead of linking it, preventing edits in a working checkout
 from changing an active session. **Run the installer again after pulling changes to
-`scripts/claude_hooks/`.** Jarvis rejects requests from outdated hooks that do not report
+`scripts/claude_hooks/`.** Keryx rejects requests from outdated hooks that do not report
 whether they trimmed the request. It logs a warning, and the original prompt continues
 waiting on screen.
 
@@ -146,7 +146,7 @@ worktree are ordinary, but the worktree's own `.git` and `.claude` are still ref
 The voice model's `answer_approval` tool can only read the question and present the menu.
 `ApprovalBroker.digit` is the only component that can approve a tool call. Unrecognized
 keys cause the menu to repeat rather than approve an action. Approval is available only on
-a call authorized by the PIN or on the escalation call Jarvis placed to your number (see
+a call authorized by the PIN or on the escalation call Keryx placed to your number (see
 [[Security Model]]). To enter the PIN while an approval menu is active, press `*` to switch
 the keypad to PIN entry, then press `*` again to return to the menu.
 
@@ -155,7 +155,7 @@ the keypad to PIN entry, then press `*` again to return to the menu.
 Broker down, socket missing, Twilio broken, call unanswered, malformed reply, hook crash:
 all of these leave the prompt unchanged on screen. Errors never approve an action.
 Keyboard input takes priority. If an eligible prompt arrives during a call that could
-answer it — one where the PIN was given, or one Jarvis placed to your number — Jarvis
+answer it — one where the PIN was given, or one Keryx placed to your number — Keryx
 announces it in that call instead of placing a second one; otherwise it calls you
 separately.
 
@@ -166,15 +166,15 @@ the escalation when you have already handled the prompt at the keyboard.
 ## Turning it off
 
 ```bash
-uv run jarvis approvals              # the audit trail: what it escalated and what happened
-uv run jarvis approvals --limit 5
-uv run jarvis approvals --disable    # kill switch, effective on the next prompt
-uv run jarvis approvals --enable
+uv run keryx approvals              # the audit trail: what it escalated and what happened
+uv run keryx approvals --limit 5
+uv run keryx approvals --disable    # kill switch, effective on the next prompt
+uv run keryx approvals --enable
 ```
 
 The kill switch is stored in a file and checked on every request, so disabling it does not
-require a restart. `jarvis config set APPROVALS_ENABLED false` disables the bridge at
-startup instead. In that mode Jarvis does not create the approval socket, which is also the
+require a restart. `keryx config set APPROVALS_ENABLED false` disables the bridge at
+startup instead. In that mode Keryx does not create the approval socket, which is also the
 default behavior on machines where the hook was never installed.
 
 ## Tuning

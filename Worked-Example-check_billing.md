@@ -4,7 +4,7 @@ This example shows how to build a read-only API tool with responses designed for
 It also demonstrates how to convert expected failures into useful messages instead of
 raising exceptions. `check_billing` is a **plugin**: off until you turn it on, and then an
 ordinary tool in your tools directory, like the ones described in [[Custom Tools]].
-[`docs/tools.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/tools.md#plugins)
+[`docs/tools.md`](https://github.com/wak31415/keryx/blob/main/docs/tools.md#plugins)
 covers the plugins as a set.
 
 *"What's the bill this month?"*, *"how much has this cost me?"*, *"what has Claude spent?"*
@@ -17,14 +17,14 @@ nothing — and it never puts a key, or any part of one, in its answer or in the
 
 | File | What it holds |
 |---|---|
-| `src/jarvis/integrations/billing.py` | the client: both providers, the month's arithmetic, the failure statuses, `redact` |
-| `src/jarvis/plugins/billing.py` | the tool: its description, its one parameter, and `check_billing_tool`, which reads the TOML and builds the reader |
-| `src/jarvis/plugins/templates/check_billing.py` | the one-line `.py` that `jarvis plugins install` copies in |
-| `src/jarvis/plugins/templates/check_billing.toml` | the commented settings file it copies in beside it |
+| `src/keryx/integrations/billing.py` | the client: both providers, the month's arithmetic, the failure statuses, `redact` |
+| `src/keryx/plugins/billing.py` | the tool: its description, its one parameter, and `check_billing_tool`, which reads the TOML and builds the reader |
+| `src/keryx/plugins/templates/check_billing.py` | the one-line `.py` that `keryx plugins install` copies in |
+| `src/keryx/plugins/templates/check_billing.toml` | the commented settings file it copies in beside it |
 | `tests/integrations/test_billing.py`, `tests/plugins/test_billing.py` | the client against fake responses; the tool through a fake `BillingReader` |
 
-The row for it in `PLUGINS` (`src/jarvis/plugins/__init__.py`) names its keys, how each is
-validated, and its two secrets. The installed `.py` is only an import, so a fix to Jarvis
+The row for it in `PLUGINS` (`src/keryx/plugins/__init__.py`) names its keys, how each is
+validated, and its two secrets. The installed `.py` is only an import, so a fix to Keryx
 reaches your copy without reinstalling.
 
 ## Turning it on
@@ -35,29 +35,29 @@ billing: OpenAI's `/v1/organization/costs` wants an Admin key from
 and Anthropic's cost report wants an `sk-ant-admin…` key. Both are secrets, so they stay in
 `secrets.toml` and never in the plugin's file.
 
-The easy way is `jarvis setup` → **Plugins**: tick *Billing*, and it asks whose bill to
+The easy way is `keryx setup` → **Plugins**: tick *Billing*, and it asks whose bill to
 report, that provider's admin key, and a monthly budget. By hand:
 
 ```bash
-uv run jarvis config set OPENAI_ADMIN_KEY --stdin      # paste, then Ctrl-D
-uv run jarvis config set ANTHROPIC_ADMIN_KEY --stdin
-uv run jarvis plugins install check_billing --set monthly_budget=40
+uv run keryx config set OPENAI_ADMIN_KEY --stdin      # paste, then Ctrl-D
+uv run keryx config set ANTHROPIC_ADMIN_KEY --stdin
+uv run keryx plugins install check_billing --set monthly_budget=40
 ```
 
 `install` refuses a secret given as `--set`. The plugin is offered from the next call; no
 restart, for the files or for a key saved since the service started (the key is read from
-the store when the tool is asked). `jarvis plugins` shows whether it is on, and
-`jarvis plugins remove check_billing` turns it off and keeps its settings for next time.
+the store when the tool is asked). `keryx plugins` shows whether it is on, and
+`keryx plugins remove check_billing` turns it off and keeps its settings for next time.
 
 If an admin key is not set, the tool tries the standard key and reports the resulting 401
 error rather than hiding the tool.
 
 ## Its settings
 
-`check_billing.toml`, in `~/.local/share/jarvis/tools/` (`DATA_DIR/tools`), with a comment on
+`check_billing.toml`, in `~/.local/share/keryx/tools/` (`DATA_DIR/tools`), with a comment on
 every key. Edit it by hand or walk the wizard again; every value is validated before it
 is written. A hand edit that does not validate keeps the tool off at the next call, and
-`jarvis plugins` (or `jarvis doctor`) says why; one that goes bad while a call is using the
+`keryx plugins` (or `keryx doctor`) says why; one that goes bad while a call is using the
 tool makes it answer `not_configured` rather than crash.
 
 | Key | What it is | Default |
@@ -140,12 +140,12 @@ covers this conversion (`test_anthropic_amounts_are_cents_and_are_converted`).
 For a tool of your own, the shape to copy is: a client behind a `Protocol` (here
 `BillingReader`) whose only verb is `GET`, a failure type that carries a status and a
 sentence to say, and a thin tool that turns one into the other. If it is only for you,
-it goes in your tools directory ([[Custom Tools]]); if it is for everyone who runs Jarvis
-and only some of them want it, it is a plugin: a module in `src/jarvis/plugins/`, a pair of
+it goes in your tools directory ([[Custom Tools]]); if it is for everyone who runs Keryx
+and only some of them want it, it is a plugin: a module in `src/keryx/plugins/`, a pair of
 templates, and a row in `PLUGINS`.
 
 ---
 
 Implementation details are in the repository's `CLAUDE.md` under *Billing reads, and only
-reads*, at the top of `src/jarvis/integrations/billing.py` and
-`src/jarvis/plugins/billing.py`, and in `SECURITY.md`.
+reads*, at the top of `src/keryx/integrations/billing.py` and
+`src/keryx/plugins/billing.py`, and in `SECURITY.md`.

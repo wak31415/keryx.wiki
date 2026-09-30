@@ -1,14 +1,14 @@
 # Sharing custom tools
 
 This page describes one suggested way to publish [[Custom Tools]] for other people to use.
-Jarvis has no registry, marketplace or install-from-URL command. `jarvis tools` only lists
-and checks the files already in your tools directory. `jarvis plugins install` knows only
-Jarvis's own four plugins. What follows is a convention that works with those commands as
+Keryx has no registry, marketplace or install-from-URL command. `keryx tools` only lists
+and checks the files already in your tools directory. `keryx plugins install` knows only
+Keryx's own four plugins. What follows is a convention that works with those commands as
 they exist today. It is not a feature.
 
 ## Before you install anyone's tool
 
-A tool file is code that runs **inside the Jarvis service**, at the start of every call.
+A tool file is code that runs **inside the Keryx service**, at the start of every call.
 It can reach everything the service can: your files, your signed-in agents, `secrets.toml`
 and the network. The loader checks who can *write* the file. It cannot check what the file
 *does*. Installing someone's tool is like running their script as yourself, so:
@@ -25,7 +25,7 @@ and the network. The loader checks who can *write* the file. It cannot check wha
 A public git repository with one self-contained `.py` file per tool works well:
 
 ```text
-jarvis-tools/
+keryx-tools/
 ├── README.md
 ├── .gitignore          # *.key, and any filled-in settings
 ├── tides.py
@@ -35,10 +35,10 @@ jarvis-tools/
 
 Keep each tool to one file. The loader reads only `*.py` files directly in the tools
 directory and imports each as a separate module. A tool cannot import a helper that sits
-beside it, and a subdirectory is ignored. Use only the standard library and what Jarvis
-already depends on (`httpx`, `numpy`, `pydantic`). The owner's Jarvis environment has
-nothing else, and they should not install packages into it for a tool. From Jarvis, import
-only `custom_tool` and `ToolUnavailable` from `jarvis.tools.custom`. Nothing else in Jarvis
+beside it, and a subdirectory is ignored. Use only the standard library and what Keryx
+already depends on (`httpx`, `numpy`, `pydantic`). The owner's Keryx environment has
+nothing else, and they should not install packages into it for a tool. From Keryx, import
+only `custom_tool` and `ToolUnavailable` from `keryx.tools.custom`. Nothing else in Keryx
 is a stable interface.
 
 For each tool, the README should say:
@@ -56,26 +56,26 @@ For each tool, the README should say:
 **Never publish a secret**, including in the `.py` file, the settings template, a test or
 the history. A tool reads its key from a file the owner creates. `.gitignore` should exclude
 `*.key` and any filled-in settings. A tool that is missing its key can raise
-`ToolUnavailable` with a sentence that says where the key goes. `jarvis tools` then
+`ToolUnavailable` with a sentence that says where the key goes. `keryx tools` then
 reports that sentence instead of a traceback.
 
 ## Installing: clone, read, copy
 
 ```bash
-git clone https://github.com/SOMEONE/jarvis-tools ~/src/jarvis-tools
-cd ~/src/jarvis-tools
+git clone https://github.com/SOMEONE/keryx-tools ~/src/keryx-tools
+cd ~/src/keryx-tools
 git checkout <commit you have read>
 
-install -m 600 tides.py tides.toml ~/.local/share/jarvis/tools/
-$EDITOR ~/.local/share/jarvis/tools/tides.toml     # fill in the settings
+install -m 600 tides.py tides.toml ~/.local/share/keryx/tools/
+$EDITOR ~/.local/share/keryx/tools/tides.toml     # fill in the settings
 # any key goes in its own file, 0600, as the README says
 
-cd <your Jarvis checkout> && uv run jarvis tools
+cd <your Keryx checkout> && uv run keryx tools
 ```
 
 Keep the clone outside the tools directory. Copy only the tool files, not the whole
 repository. Every `.py` file in that directory is imported, including a `setup.py` or a
-test file. Do not turn the tools directory into a git checkout. `jarvis tools` should list
+test file. Do not turn the tools directory into a git checkout. `keryx tools` should list
 the new tool with the PIN setting you expected and exit 0. The tool is available from your
 next call.
 
@@ -94,7 +94,7 @@ checkout that only you can write to, and never pull without reading.
 
 ## Offering a tool upstream instead
 
-A tool that almost everyone would want belongs in Jarvis itself as a built-in tool or a
+A tool that almost everyone would want belongs in Keryx itself as a built-in tool or a
 plugin, with tests. See
-[Adding a built-in tool](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/tools.md#adding-a-built-in-tool)
+[Adding a built-in tool](https://github.com/wak31415/keryx/blob/main/docs/tools.md#adding-a-built-in-tool)
 and `CONTRIBUTING.md`.

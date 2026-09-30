@@ -21,10 +21,10 @@ never a job name, a path or another user.
 
 | File | What it holds |
 |---|---|
-| `src/jarvis/integrations/cluster.py` | the client: `build_script`, the parsers, the two guards (`ControlMasterSsh`, `GuardedSsh`), the failure statuses |
-| `src/jarvis/plugins/cluster.py` | the tool: its description and schema, built from your cluster names, and `cluster_stats_tool`, which reads the TOML and picks the guard |
-| `src/jarvis/plugins/ssh_hosts.py` | what `~/.ssh/config` says: the hosts with a ControlMaster, whether one is up, a host's partitions |
-| `src/jarvis/plugins/templates/cluster_stats.py`, `cluster_stats.toml` | the two files `jarvis plugins install` copies in |
+| `src/keryx/integrations/cluster.py` | the client: `build_script`, the parsers, the two guards (`ControlMasterSsh`, `GuardedSsh`), the failure statuses |
+| `src/keryx/plugins/cluster.py` | the tool: its description and schema, built from your cluster names, and `cluster_stats_tool`, which reads the TOML and picks the guard |
+| `src/keryx/plugins/ssh_hosts.py` | what `~/.ssh/config` says: the hosts with a ControlMaster, whether one is up, a host's partitions |
+| `src/keryx/plugins/templates/cluster_stats.py`, `cluster_stats.toml` | the two files `keryx plugins install` copies in |
 | `tests/integrations/test_cluster.py`, `tests/plugins/test_cluster.py`, `tests/plugins/test_ssh_hosts.py` | the client, the tool and the host discovery, none of which opens a connection |
 
 ## Turning it on
@@ -44,27 +44,27 @@ Host mycluster
 Then log in once at your desk (approving the second factor, if there is one), and:
 
 ```bash
-uv run jarvis plugins hosts          # the hosts it could ask, and whose master is up now
-uv run jarvis plugins install cluster_stats --cluster mycluster=gpu
+uv run keryx plugins hosts          # the hosts it could ask, and whose master is up now
+uv run keryx plugins install cluster_stats --cluster mycluster=gpu
 ```
 
-`jarvis plugins hosts` reads `~/.ssh/config` (`ssh -G`, following `Include`) and asks each
+`keryx plugins hosts` reads `~/.ssh/config` (`ssh -G`, following `Include`) and asks each
 master's local socket (`ssh -O check`); nothing reaches the network. A host without a
-ControlMaster is never offered. The easier way is `jarvis setup` → **Plugins**: tick
+ControlMaster is never offered. The easier way is `keryx setup` → **Plugins**: tick
 *Cluster stats*, and it shows those hosts, reads each chosen one's partitions from Slurm
 over the live master, and then installs it, writes it as a template for you to finish by
-hand, or does nothing. `jarvis plugins install cluster_stats --template` does the same by
+hand, or does nothing. `keryx plugins install cluster_stats --template` does the same by
 hand: it writes the settings file and a draft, and leaves the tool off until you run
-`jarvis plugins install cluster_stats` again.
+`keryx plugins install cluster_stats` again.
 
 List only clusters where you keep a login open; otherwise every query returns "expired".
-The plugin is offered from the next call, with no restart, and `jarvis plugins`,
-`jarvis tools` and `jarvis doctor` say whether it loads and why not.
-`jarvis plugins remove cluster_stats` turns it off and keeps its settings for next time.
+The plugin is offered from the next call, with no restart, and `keryx plugins`,
+`keryx tools` and `keryx doctor` say whether it loads and why not.
+`keryx plugins remove cluster_stats` turns it off and keeps its settings for next time.
 
 ## Its settings
 
-`cluster_stats.toml`, in `~/.local/share/jarvis/tools/` (`DATA_DIR/tools`), with a comment
+`cluster_stats.toml`, in `~/.local/share/keryx/tools/` (`DATA_DIR/tools`), with a comment
 on every key:
 
 | Key | What it is | Default |
@@ -94,7 +94,7 @@ Where cluster auth is two-factor behind an ssh ControlMaster, a non-interactive 
 cannot answer the second factor, and a connection attempt against a dead master *hangs*
 rather than failing. A retry storm of those is how a machine's address gets banned by a
 cluster's login nodes. So the guard probes the *local* control socket first: a dead
-session costs nothing and produces no failed login. Jarvis never retries it, and never
+session costs nothing and produces no failed login. Keryx never retries it, and never
 opens a connection of its own.
 
 The built-in guard (`ControlMasterSsh`, used when `guard` is blank) is the whole of that:
@@ -155,7 +155,7 @@ approve the second factor; the next question answers normally.
 ---
 
 The plugins are described together in
-[`docs/tools.md`](https://github.com/wak31415/jarvis-voice-agent/blob/main/docs/tools.md#plugins).
+[`docs/tools.md`](https://github.com/wak31415/keryx/blob/main/docs/tools.md#plugins).
 Additional details are in `CLAUDE.md` under *Cluster stats read, and only read*, in
-`SECURITY.md`, and in the docstrings of `src/jarvis/integrations/cluster.py` and
-`src/jarvis/plugins/cluster.py`.
+`SECURITY.md`, and in the docstrings of `src/keryx/integrations/cluster.py` and
+`src/keryx/plugins/cluster.py`.
