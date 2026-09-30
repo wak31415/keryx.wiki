@@ -106,7 +106,7 @@ listed here too, since they are tools of the same kind. See [[Custom Tools]].
 
 ```bash
 uv run keryx serve                  # the phone server
-uv run keryx serve --fake-agents    # scripted subagents: no agent tokens spent
+uv run keryx serve --demo           # try the phone before an agent is set up: tasks get a sample answer
 uv run keryx serve --host 0.0.0.0 --port 9000   # override HOST and PORT
 ```
 
