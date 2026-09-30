@@ -92,7 +92,6 @@ checkout that only you can write to, and never pull without reading.
 
 ## Offering a tool upstream instead
 
-A tool that almost everyone would want belongs in Keryx itself as a built-in tool or a
-plugin, with tests. See
-[Adding a built-in tool](https://github.com/wak31415/keryx/blob/main/docs/tools.md#adding-a-built-in-tool)
-and `CONTRIBUTING.md`.
+A tool that almost everyone would want belongs in Keryx itself, as a plugin with tests.
+Open an issue or a pull request;
+[`CONTRIBUTING.md`](https://github.com/wak31415/keryx/blob/main/CONTRIBUTING.md) says how.
