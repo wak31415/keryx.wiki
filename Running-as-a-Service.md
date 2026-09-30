@@ -1,94 +1,109 @@
-`uv run keryx serve` is suitable for local testing, but the process stops with the
-terminal and does not return after a reboot. It also cannot restart itself without a
-service manager. For regular use, install Keryx as a system service.
+For regular use, install Keryx as a background service. `uv run keryx serve` is fine for
+local testing, but it stops with the terminal and doesn't come back after a reboot.
+Without a service manager, it also can't restart itself.
 
-Both installers render a template from `ops/` into the user's own service directory, and
-`keryx setup` offers to run the appropriate installer. You can safely run an installer
+Both installers render a template from `ops/` into your own service directory, and
+`keryx setup` offers to run the right installer for you. It's safe to run an installer
 again to apply template changes.
 
-Two things are taken from where you run the installer, so run it from the shell whose tools
-the subagents should have:
+The installer takes two things from the shell you run it in, so run it from the shell
+whose tools the tasks should have:
 
 - **`PATH`.** A service manager starts its units with a bare `PATH`, so the installer
-  renders its own into them: subagents find what a terminal finds (nvm, Homebrew, conda,
-  cargo, `~/.local/bin`…). **Re-run the installer after that changes.**
-- **Where things are.** The installer asks `keryx config path --shell`, exactly as the
-  service will resolve it, and renders `KERYX_HOME` and the four `XDG_*_HOME` into the
-  units. They log to `STATE_DIR/logs/` (`~/.local/state/keryx/logs/` by default), where
-  `keryx restart` reads them back. **Re-run it after changing any of those directories.**
+  writes its own `PATH` into them. Tasks then find what a terminal finds (nvm, Homebrew,
+  conda, cargo, `~/.local/bin`…). **Run the installer again after your `PATH` changes.**
+- **Where things are.** The installer asks `keryx config path --shell`, so it sees the
+  directories exactly as the service will. It writes `KERYX_HOME` and the four
+  `XDG_*_HOME` variables into the units. The units log to `STATE_DIR/logs/`
+  (`~/.local/state/keryx/logs/` by default), where `keryx restart` reads them back. **Run
+  the installer again after you move any of those directories.**
 
-`CLAUDE_CONFIG_DIR` is not one of them. Keryx honours it wherever it reads the Claude
-CLI's files (the stored login, `CLAUDE.md`, the skills, the Slack MCP server's config), but
-the units do not render it, so the service and its subagents see `~/.claude` unless the
+`CLAUDE_CONFIG_DIR` isn't one of them. Keryx honors it wherever it reads the Claude CLI's
+files: the stored login, `CLAUDE.md`, the skills, and the Slack MCP server's config. But
+the units don't include it, so the service and its tasks use `~/.claude` unless the
 service's own environment sets it.
 
-## Linux, systemd
+## Linux: systemd
 
 ```bash
 scripts/install-systemd.sh              # render + start both units
 scripts/install-systemd.sh --uninstall  # stop + remove them
 ```
 
-This renders `ops/systemd/keryx.service` (runs `uv run --project <repo> keryx serve`) and `ops/systemd/cloudflared.service` (the tunnel to `localhost:$PORT`)
-into `~/.config/systemd/user/`, enables both, and turns on lingering with `loginctl
-enable-linger` so they keep running with nobody logged in and come back after a reboot.
-Both restart on failure. Unit stdout/stderr go to
-`STATE_DIR/logs/{keryx,cloudflared}.{out,err}.log` (and `journalctl --user -u keryx`);
-Keryx's own log is `STATE_DIR/logs/keryx.log` (10 MB × 5 rotated files).
+This renders two units into `~/.config/systemd/user/`:
 
-The installer stops early if the named tunnel does not exist yet and prints the three
+- `ops/systemd/keryx.service`, which runs `uv run --project <repo> keryx serve`;
+- `ops/systemd/cloudflared.service`, the tunnel to `localhost:$PORT`.
+
+It enables both, and turns on lingering with `loginctl enable-linger`, so they keep
+running when nobody is logged in and come back after a reboot. Both restart on failure.
+The units' stdout and stderr go to `STATE_DIR/logs/{keryx,cloudflared}.{out,err}.log`,
+and to `journalctl --user -u keryx`. Keryx's own log is `STATE_DIR/logs/keryx.log`
+(10 MB × 5 rotated files).
+
+If the named tunnel doesn't exist yet, the installer stops early and prints the three
 `cloudflared` commands that create it. `CLOUDFLARE_TUNNEL` names the tunnel (default
 `keryx`).
 
-## macOS, launchd
+## macOS: launchd
 
 ```bash
 scripts/install-launchd.sh              # render + load both agents
 scripts/install-launchd.sh --uninstall  # unload + remove them
 ```
 
-This renders `ops/launchd/dev.keryx.agent.plist` (runs `uv run --project <repo> keryx
-serve`) and `ops/launchd/dev.keryx.tunnel.plist` (`ngrok http --domain=<PUBLIC_HOST>
-<PORT>`) into `~/Library/LaunchAgents/` and hands them to `launchctl bootstrap`. Both have
-`RunAtLoad` and `KeepAlive`, so they start at login and restart if they die. launchd's own
-stdout/stderr go to `STATE_DIR/logs/{keryx,ngrok}.{out,err}.log`; Keryx's own log is
-`STATE_DIR/logs/keryx.log` (10 MB × 5 rotated files).
+This renders two agents into `~/Library/LaunchAgents/` and hands them to
+`launchctl bootstrap`:
 
-The macOS tunnel agent uses **ngrok**, while the Linux service uses cloudflared. A reserved
-ngrok domain does not require a DNS zone, which simplifies setup on a laptop. The installer
-requires `ngrok` on `PATH`. Set it up once:
+- `ops/launchd/dev.keryx.agent.plist`, which runs `uv run --project <repo> keryx serve`;
+- `ops/launchd/dev.keryx.tunnel.plist`, which runs
+  `ngrok http --domain=<PUBLIC_HOST> <PORT>`.
 
-```bash
-brew install ngrok
-ngrok config add-authtoken <your-token>   # from the ngrok dashboard
-```
+Both have `RunAtLoad` and `KeepAlive`, so they start at login and restart if they die.
+launchd's own stdout and stderr go to `STATE_DIR/logs/{keryx,ngrok}.{out,err}.log`.
+Keryx's own log is `STATE_DIR/logs/keryx.log` (10 MB × 5 rotated files).
 
-then reserve a domain in the ngrok dashboard and set it with
-`uv run keryx config set PUBLIC_HOST <that-domain>` (or in `keryx setup`'s phone section).
-`CLOUDFLARE_TUNNEL` is not used there, and `scripts/dev.sh` still runs cloudflared on
-either platform. `keryx doctor` accepts whichever tunnel binary it finds.
+On macOS the tunnel uses **ngrok**, where Linux uses cloudflared. A reserved ngrok domain
+doesn't need a DNS zone, which makes setup simpler on a laptop. The installer needs
+`ngrok` on `PATH`. To set it up once:
 
-Set `SERVICE_UNIT` if you rename the agent label, which defaults to `dev.keryx.agent`.
+1. Install ngrok and add your token from the ngrok dashboard:
+
+   ```bash
+   brew install ngrok
+   ngrok config add-authtoken <your-token>
+   ```
+
+2. Reserve a domain in the ngrok dashboard.
+3. Set it with `uv run keryx config set PUBLIC_HOST <that-domain>`, or in the phone
+   section of `keryx setup`.
+
+`CLOUDFLARE_TUNNEL` isn't used on macOS. `scripts/dev.sh` still runs cloudflared on
+either platform. `keryx doctor` accepts whichever tunnel program it finds.
+
+If you rename the agent label, set `SERVICE_UNIT`. It defaults to `dev.keryx.agent`.
 
 ## Which unit a restart talks to
 
-`SERVICE_MANAGER` picks the manager (`auto`, `systemd`, `launchd`, `none`) and
-`SERVICE_UNIT` names the unit or agent label (`keryx.service` / `dev.keryx.agent` by
-default). `systemd` and `launchd` are taken at their word.
+`SERVICE_MANAGER` picks the service manager: `auto`, `systemd`, `launchd`, or `none`.
+`SERVICE_UNIT` names the unit or agent label (by default `keryx.service` or
+`dev.keryx.agent`). If you set `systemd` or `launchd`, Keryx uses it as given.
 
-`auto` asks whether **this process actually runs as the unit**, not merely whether
-`systemctl` or `launchctl` is on `PATH`: under systemd, its own cgroup names the unit
-beneath the user manager; under launchd, `XPC_SERVICE_NAME` equals the label. A
-`keryx serve` you started in a terminal is not supervised, even on a machine where the
-service is installed too, so asking *it* to restart itself ("restart yourself" on a call)
-refuses — otherwise it would restart the installed copy in its place, or a unit that is
-not there. `keryx restart` and `keryx doctor` run in a terminal and never inside the
-unit, so for them the question is whether the unit is installed, and `keryx restart`
-restarts that one. Nothing to restart is the same as `none`, which is a supported mode
+With `auto`, Keryx checks whether **this process actually runs as the unit**, not just
+whether `systemctl` or `launchctl` is on `PATH`. Under systemd, it checks the process's
+own cgroup. Under launchd, it checks whether `XPC_SERVICE_NAME` equals the label.
+
+A `keryx serve` you started in a terminal isn't supervised, even on a machine where the
+service is installed too. So if you ask it on a call to restart itself, it refuses.
+Otherwise it would restart the installed copy in its place, or a unit that isn't there.
+
+`keryx restart` and `keryx doctor` always run in a terminal, never inside the unit. For
+them, the question is whether the unit is installed, and `keryx restart` restarts that
+unit. If there's nothing to restart, that's the same as `none`. That's a supported mode
 with one consequence, described in [[Assumptions and Deployments]].
 
 ## Related
 
-- [[Restarting Keryx]] — what happens when the unit is asked to restart, and why it
+- [[Restarting Keryx]] — what happens when the unit is asked to restart, and why Keryx
   phones you back.
-- [[Troubleshooting]] — where the logs are and what the common failures look like.
+- [[Troubleshooting]] — where the logs are, and what the common failures look like.

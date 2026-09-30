@@ -1,89 +1,97 @@
-Changes to Python files do not take effect until Keryx restarts. Because Keryx may have
-made the change itself, the restart flow includes status reporting and recovery checks.
+Changes to Python files don't take effect until Keryx restarts. Keryx may have made the
+change itself, so a restart reports its status and checks that Keryx came back.
 
 ```bash
 uv run keryx restart --reason "picked up new code"
 uv run keryx restart --status     # how the last one went
 ```
 
-This asks the service manager (systemd on Linux, launchd on macOS — `SERVICE_MANAGER`
-overrides the guess) to restart the installed unit, and **Keryx phones you back by itself
-once it is up again**, with a one-line status: how long it was down, the version before and
-after, which channels are listening, and how many tasks the restart interrupted. You can
-also just ask it on the phone — "restart yourself" — and the voice model's
-`restart_service` does the same thing; that restart waits until you have hung up, because a
-restart drops every call in progress.
+`keryx restart` asks the service manager to restart the installed unit. That's systemd on
+Linux and launchd on macOS; `SERVICE_MANAGER` overrides the choice. Once Keryx is up
+again, **it phones you back by itself** with a one-line status:
+
+- how long it was down;
+- the version before and after;
+- which channels are listening;
+- how many tasks the restart interrupted.
+
+You can also ask on the phone: "restart yourself". A restart drops every call in
+progress, so a restart you ask for on a call waits until you've hung up.
 
 ## Flags
 
 | Flag | What it does |
 |---|---|
-| `--reason "…"` | a few words; you hear them back on the call |
+| `--reason "…"` | a few words, which you hear back on the call |
 | `--status` | print how the last restart went, and exit |
 | `--force` | restart even while a call is in progress |
 | `--no-callback` | restart quietly, with no call afterwards |
 
 ## Notifications during a call
 
-If a restart finishes during a call that is yours — the PIN given, or a call Keryx placed
-to your number — the assistant says the confirmation in that call. Otherwise, it waits for the
-line to become available before calling. A line that remains busy is treated as a failed
-call. If Keryx cannot place the call because Twilio is unavailable, `PUBLIC_HOST` is
-unset, or the phone channel is down, it sends the summary by text when `SMS_ENABLED=true`.
-If texting is disabled or also fails, the result remains available through
-`keryx restart --status`.
+If a restart finishes during a call that's yours, the assistant gives the confirmation in
+that call. A call is yours if you gave the PIN, or if Keryx placed it to your number.
 
-## When the restart itself does not go through
+Otherwise, Keryx waits for the line to be free before it calls. If the line stays busy,
+the call counts as failed. Keryx may be unable to place the call because Twilio is
+unavailable, `PUBLIC_HOST` isn't set, or the phone channel is down. In that case, if
+`SMS_ENABLED=true`, it texts you the summary. If texting is off or also fails, the result
+is still available from `keryx restart --status`.
 
-If the restart command fails, or nothing has happened 20 seconds after it, the old process
-is still running and says so: into a call that is yours if there is one, else by text when
-`SMS_ENABLED=true`. With texting off or failing, and no call in progress, it **rings you
-with a plain spoken alert** — the headline only, that the restart did not go through and
-the old version is still running. It never rings while a call is live. `keryx restart
---status` has the detail.
+## When the restart itself doesn't go through
 
-Nothing supervising the process means a restart refuses in one sentence: stopping would
-leave nothing to start it again. That includes a `keryx serve` you started in a terminal
-on a machine where the service is installed too — "restart yourself" on a call to that
-copy refuses rather than restart the installed one in its place. `keryx doctor` says which
-case you are in; [[Running as a Service]] has how the unit is found, and
-[[Assumptions and Deployments]] what running without one costs.
+The restart command may fail, or nothing may happen within 20 seconds of it. Either way,
+the old process is still running, and it tells you:
 
-## How Keryx verifies the new version
+- If a call that's yours is in progress, it says so in that call.
+- Otherwise, if `SMS_ENABLED=true`, it texts you.
+- If texting is off or fails, and no call is in progress, it **rings you with a plain
+  spoken alert**. The alert gives only the headline: the restart didn't go through, and
+  the old version is still running. It never rings while a call is in progress.
 
-The confirmation reads the running version out of `STATE_DIR/running-version`, stamped at
-the top of `keryx serve`, rather than asking `git describe` at the moment the restart is
-requested. The checkout moves under a running process, and the normal order — edit, commit,
-ask for the restart — puts the new commit on disk before the question is put, so a
-request-time read would compare the new commit with itself and report that nothing loaded.
-Process start is the only moment the checkout and the running code are the same thing.
+`keryx restart --status` has the details.
 
-Keryx also checks whether the service is working, not just running. It records the current
-positions in the service logs before restarting, then reads new entries afterward and
-reports any errors before the general status information.
+If nothing supervises the process, a restart refuses, because stopping would leave nothing
+to start it again. That includes a `keryx serve` you started in a terminal on a machine
+where the service is installed too. If you say "restart yourself" on a call to that copy,
+it refuses rather than restart the installed one in its place. `keryx doctor` says which
+case you're in. [[Running as a Service]] explains how the unit is found, and
+[[Assumptions and Deployments]] explains what you give up without one.
+
+## How Keryx checks the new version
+
+The confirmation reads the running version from `STATE_DIR/running-version`, which
+`keryx serve` writes when it starts. It doesn't ask `git describe` at the moment you
+request the restart. The checkout changes under a running process. In the usual order
+(edit, commit, then ask for the restart), the new commit is already on disk when you ask.
+A check at that moment would compare the new commit with itself, and report that nothing
+loaded. Only when the process starts are the checkout and the running code the same.
+
+Keryx also checks that the service works, not just that it's running. Before the restart,
+it notes the current position in each service log. Afterwards, it reads the new entries,
+and reports any errors before the rest of the status.
 
 ## Restart watchdog
 
-Keryx cannot report a restart failure if the service never starts again. This is
-especially important after a code change that introduces an import or startup error.
+If the service never starts again, it can't report the failure itself. This matters most
+after a code change that causes an import or startup error.
 
-So a restart arms `keryx restart-watch` in a transient `systemd-run --user` unit (a new
-session under launchd) just before handing over — outside the cgroup that is about to be torn down — and it acts only on
-the case neither other half can see: a restart record still `pending` at the deadline. It
-rings with a plain spoken alert, never a media stream, because the media stream is served
-by the process that is not running — and with `SMS_ENABLED=true` it texts the detail first.
-The call is what still works with texting off, and it is what the assistant tells you to expect
-when you ask for the restart: a text with texting on, a call with it off.
+So just before a restart, Keryx starts a watchdog (`keryx restart-watch`) outside the
+service, where the restart can't stop it. On Linux, it runs in a separate
+`systemd-run --user` unit; on macOS, in a new session. The watchdog acts only if the
+restart is still pending when its time runs out.
 
-Beyond that, `Restart=always` / `KeepAlive` is what brings the service back. If the call
-never comes, `systemctl --user status keryx` and `STATE_DIR/logs/keryx.log`
-(`~/.local/state/keryx/logs/` by default) are the place to look.
+It then rings you with a plain spoken alert. It never uses a media stream, because the
+process that serves media streams is the one that isn't running. If `SMS_ENABLED=true`, it
+texts you the details first. The call still works with texting off. When you ask for a
+restart, the assistant tells you which to expect: a text if texting is on, a call if it's
+off.
+
+Beyond that, `Restart=always` (systemd) or `KeepAlive` (launchd) brings the service back.
+If the call never comes, look at `systemctl --user status keryx` and
+`STATE_DIR/logs/keryx.log` (`~/.local/state/keryx/logs/` by default).
 
 ## Exit code -15
 
-An exit code of `-15` can indicate a successful restart. `systemctl` runs inside the
-cgroup being replaced, so the handoff terminates it with that code.
-
----
-
-See the repository's `CLAUDE.md` section *Restarts are three halves*.
+An exit code of `-15` can mean the restart worked. `systemctl` runs inside the service it
+restarts, so the restart stops it with that code.
