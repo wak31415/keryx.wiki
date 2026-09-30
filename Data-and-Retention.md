@@ -1,11 +1,22 @@
-## What is stored
+## Where Keryx keeps its files
 
-Keryx uses four XDG directories on both Linux and macOS. Run `keryx config path` to see
-their current locations: `KERYX_HOME` (`~/.config/keryx`), `DATA_DIR`
-(`~/.local/share/keryx`), `STATE_DIR` (`~/.local/state/keryx`), and `CACHE_DIR`
-(`~/.cache/keryx`). Keep `KERYX_HOME` out of dotfiles repositories. Directories use
-mode **0700** and files use **0600**, which `keryx doctor` verifies. Data is not encrypted
-at rest. By default, it is not deleted automatically.
+Keryx follows the XDG directory layout on both Linux and macOS. It honors each
+`XDG_*_HOME` you set, but ignores one that's empty or a relative path. To see where each
+directory is on your machine, run `keryx config path`.
+
+| Directory | What's in it |
+|---|---|
+| `~/.config/keryx` (`KERYX_HOME`) | `config.toml`, `secrets.toml`, the PIN, and the Google client file |
+| `~/.local/share/keryx` (`DATA_DIR`) | tasks and their reports, call transcripts, the memory, sign-in tokens, and the plugins and your own tools (`tools/`) |
+| `~/.local/state/keryx` (`STATE_DIR`) | logs, the restart record, and the approval bridge's socket |
+| `~/.cache/keryx` (`CACHE_DIR`) | files that can be downloaded again |
+
+Only you can read these directories. Directories use mode **0700** and files use
+**0600**, and `keryx doctor` checks both. `~/.config/keryx` holds `secrets.toml` and the
+PIN, so keep it out of any dotfiles repository. Data isn't encrypted at rest, and by
+default nothing is deleted automatically.
+
+## What is stored
 
 | Path | What is in it |
 |---|---|
