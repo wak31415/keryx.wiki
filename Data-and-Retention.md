@@ -35,17 +35,6 @@ realtime model — that is how it gets checked — but every transcript line is 
 is written, whether the transcription came out as digits (`1 2 3 4 5 6`, `123-456`) or as
 words (`one two three…`, with `oh` or `zero` for 0), and no log line carries it.
 
-Transcripts written before redaction existed may still hold a PIN you said aloud. Keryx
-redacts those too whenever it reads one back — `recall`, and the tail of an earlier call a
-call-back opens with — but the files themselves are unchanged. To remove them:
-
-```bash
-uv run keryx forget --transcripts-only --older-than 0   # every transcript, asks first
-```
-
-A call that never provided the PIN still keeps its transcript, but Keryx does not use it
-for memory updates or include it in `recall`.
-
 ## What leaves the machine
 
 Call audio and the conversation go to the **OpenAI Realtime API**, and so does the system
