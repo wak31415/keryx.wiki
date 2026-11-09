@@ -43,7 +43,7 @@ Each call has one of three trust levels, and each tool needs a minimum level:
 |---|---|---|
 | `NONE` | An inbound call, before the PIN | Reading: the standing briefing, and the tools that read it back |
 | `POSSESSION` | A call Keryx placed to one of your own numbers | Answering the question a task came back with, a call back on that number, marking results as heard, and a keypad answer to a waiting approval |
-| `FULL` | The PIN, given on this call | Everything: starting work, searching past calls, the Slack and email plugins, restarts, settings, and the memory update after the call |
+| `FULL` | The PIN, given on this call | Everything: starting work, searching past calls, the Slack and email plugins, restarts and upgrades, settings, and the memory update after the call |
 
 ### The PIN is the line between reading and acting
 
@@ -72,8 +72,8 @@ When Keryx dials one of your numbers, it records that fact in the call's one-tim
 token. That record is the only way a call gets possession. The caller ID and the numbers
 Twilio reports play no part.
 
-Possession doesn't allow starting work, searching past calls, Slack, restarts, or a call
-back to a number chosen during the call. Those need the PIN.
+Possession doesn't allow starting work, searching past calls, Slack, restarts and
+upgrades, or a call back to a number chosen during the call. Those need the PIN.
 
 ### Voicemail can't act
 

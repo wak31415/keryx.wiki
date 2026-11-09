@@ -1,10 +1,10 @@
 Start with `keryx doctor`:
 
 ```bash
-uv run keryx doctor        # --json for machine-readable output
+keryx doctor        # --json for machine-readable output
 ```
 
-It checks the configuration location, the migration status, the OpenAI key, the
+It checks the configuration location, the OpenAI key, the
 coding-agent sign-ins, the Twilio settings and signature validation, `PUBLIC_HOST`, the
 tunnel software, the caller allowlist, the PIN, the service manager, and whether
 `DATA_DIR` is writable. It also checks that your secrets are readable only by you, stored
@@ -13,8 +13,8 @@ tightens the permissions of secret files.
 
 Further checks cover your name, the memory, `PROJECTS_ROOT`, Google, and each of the four
 plugins (`send_to_slack`, `check_email`, `check_billing`, and `cluster_stats`). For each
-plugin, it says whether it's on, off, or on but refused, and why. It also names any
-settings left in `config.toml` from before the plugins existed. For a feature that's only
+plugin, it says whether it's on, off, or on but refused, and why. It also flags a plugin's
+secret that's set while the plugin is off. For a feature that's only
 partly configured, `doctor` says what's missing.
 
 The symbols mean:
@@ -39,7 +39,7 @@ It's safe to run before anything is configured, and it never prints a secret.
 | Written reports | `DATA_DIR/tasks/<id>.md` |
 | Task rows | `DATA_DIR/tasks.db` (or just `keryx tasks show <id>`) |
 | Plugins and your own tools | `DATA_DIR/tools/` (or `keryx plugins` and `keryx tools`) |
-| The last restart | `uv run keryx restart --status` |
+| The last restart | `keryx restart --status` |
 
 Unless you've moved them, `STATE_DIR` is `~/.local/state/keryx` and `DATA_DIR` is
 `~/.local/share/keryx`. `keryx config path` prints every directory. See
@@ -62,8 +62,8 @@ On Linux, `journalctl --user -u keryx` also shows the unit's own view.
   found.
 - **A task under the service can't find a tool that works in your terminal** (`npx`,
   `conda`, `cargo`…) — the service runs with the `PATH` of the shell you installed it
-  from. From a shell that has the tool, run `scripts/install-systemd.sh` or
-  `scripts/install-launchd.sh` again. See [[Running as a Service]].
+  from. From a shell that has the tool, run `keryx service install` again. See
+  [[Running as a Service]].
 - **No text ever arrives** — texting is off by default. If your Twilio account can send
   SMS to your number, run `keryx config set SMS_ENABLED true`. Calls work either way.
 - **Keryx calls you "the owner", or talks as if it has never met you** — `OWNER_NAME` is
@@ -84,7 +84,8 @@ On Linux, `journalctl --user -u keryx` also shows the unit's own view.
     --stdin` and set `channel_id` in `send_to_slack.toml`. Alternatively, set an
     `mcp_server` whose config has both.
   - `not signed in to Gmail` or `the claude CLI is not installed` (`check_email`) — run
-    `keryx auth login gmail`, or `uv sync --extra claude`.
+    `keryx auth login gmail`, or add the Claude agent. The installer includes it; with
+    pip, `pip install 'keryx-voice[claude]'`; in a clone, `uv sync --extra claude`.
   - `[clusters] in cluster_stats.toml names no host`, or `the guard … is not a file` —
     add a host (`keryx plugins hosts` lists the ones it could ask), or blank `guard` to
     use the built-in guard.
@@ -130,11 +131,11 @@ On Linux, `journalctl --user -u keryx` also shows the unit's own view.
   that switch is only for a machine that nothing outside can reach, so it can't be
   combined with a tunnel. Turn it off: `keryx config set DEBUG_SKIP_TWILIO_VALIDATION
   false`.
-- **The approval bridge never rings** — check `uv run keryx approvals` first. If a prompt
+- **The approval bridge never rings** — check `keryx approvals` first. If a prompt
   you left waiting doesn't appear there as `raised`, Keryx decided it wasn't eligible. The
   server log says why, on a line starting `not escalating a … prompt:`.
   - `the approval hook that sent it does not say whether it trimmed the request` — the hook
-    in `~/.claude/hooks/` is older than Keryx. Run `scripts/install-claude-hook.sh` again.
+    in `~/.claude/hooks/` is older than Keryx. Run `keryx approvals --install-hook` again.
   - `the hook had to trim it` — the command, or the content of the file write, is longer
     than 4096 characters. This is deliberate, and the prompt waits on screen.
   - `is not an option a keypad may approve`, `is not the name of a remote`,
@@ -155,7 +156,7 @@ On Linux, `journalctl --user -u keryx` also shows the unit's own view.
   service it restarts, so the restart stops it too. See [[Restarting Keryx]].
 - **The service never came back, and nothing told you** — check
   `systemctl --user status keryx` and `STATE_DIR/logs/keryx.log`.
-  `uv run keryx restart --status` shows what the logs said at the time.
+  `keryx restart --status` shows what the logs said at the time.
 
 ## Related
 

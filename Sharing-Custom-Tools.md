@@ -68,7 +68,7 @@ install -m 600 tides.py tides.toml ~/.local/share/keryx/tools/
 $EDITOR ~/.local/share/keryx/tools/tides.toml     # fill in the settings
 # any key goes in its own file, 0600, as the README says
 
-cd <your Keryx checkout> && uv run keryx tools
+keryx tools
 ```
 
 Keep the clone outside the tools directory. Copy only the tool files, not the whole

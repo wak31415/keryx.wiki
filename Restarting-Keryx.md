@@ -1,9 +1,10 @@
-Changes to Python files don't take effect until Keryx restarts. Keryx may have made the
-change itself, so a restart reports its status and checks that Keryx came back.
+Changes to Python files and new releases don't take effect until Keryx restarts. In a
+clone, Keryx may have made the change itself, so a restart reports its status and checks
+that Keryx came back.
 
 ```bash
-uv run keryx restart --reason "picked up new code"
-uv run keryx restart --status     # how the last one went
+keryx restart --reason "picked up new code"
+keryx restart --status     # how the last one went
 ```
 
 `keryx restart` asks the service manager to restart the installed unit. That's systemd on
@@ -17,6 +18,22 @@ again, **it phones you back by itself** with a one-line status:
 
 You can also ask on the phone: "restart yourself". A restart drops every call in
 progress, so a restart you ask for on a call waits until you've hung up.
+
+## Upgrading
+
+```bash
+keryx upgrade
+```
+
+This installs the newest release, checks that it starts, and only then restarts the
+service onto it. If you're already on the newest, it says so. It works for an installer
+install. In a clone, pull, then run `keryx restart`. With a pip install, run
+`pip install --upgrade keryx-voice`, then `keryx restart`.
+
+You can also ask on a call. Keryx installs the upgrade while you talk, restarts once you
+hang up, and calls you back to say which version it's on. If nothing newer exists, it tells
+you at once. If a step fails, nothing restarts and the old version keeps running. Like a
+restart, it needs the PIN.
 
 ## Flags
 
@@ -76,10 +93,10 @@ and reports any errors before the rest of the status.
 If the service never starts again, it can't report the failure itself. This matters most
 after a code change that causes an import or startup error.
 
-So just before a restart, Keryx starts a watchdog (`keryx restart-watch`) outside the
-service, where the restart can't stop it. On Linux, it runs in a separate
+So just before a restart, Keryx starts a watchdog (`python -m keryx.restart.watchdog`)
+outside the service, where the restart can't stop it. On Linux, it runs in a separate
 `systemd-run --user` unit; on macOS, in a new session. The watchdog acts only if the
-restart is still pending when its time runs out.
+restart is still pending after five minutes.
 
 It then rings you with a plain spoken alert. It never uses a media stream, because the
 process that serves media streams is the one that isn't running. If `SMS_ENABLED=true`, it

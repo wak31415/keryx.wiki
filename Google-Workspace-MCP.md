@@ -31,25 +31,26 @@ browser:
 1. Start the sign-in, and open the link it prints on any device:
 
    ```bash
-   uv run keryx auth login gmail --client-file ~/Downloads/client_secret_….json
+   keryx auth login gmail --client-file ~/Downloads/client_secret_….json
    ```
 
 2. Approve the access. The browser then lands on an `http://localhost:1/?…` address that
    doesn't load. Copy that address, and pass it to the second step:
 
    ```bash
-   uv run keryx auth login gmail --callback-url 'http://localhost:1/?…'
+   keryx auth login gmail --callback-url 'http://localhost:1/?…'
    ```
 
 The refresh token goes to `DATA_DIR/gmail_token.json`. The sign-in alone doesn't offer
 anything on a call. Turn the plugin on as well:
 
 ```bash
-uv run keryx plugins install check_email
+keryx plugins install check_email
 ```
 
-`check_email` summarizes with the `claude` CLI. So it needs the Claude extra installed
-(`uv sync --extra claude`), even when Codex does your tasks. The model that answers, and
+`check_email` summarizes with the `claude` CLI. So it needs the Claude agent installed
+(the installer includes it; with pip, `keryx-voice[claude]`; in a clone,
+`uv sync --extra claude`), even when Codex does your tasks. The model that answers, and
 how hard it thinks, are `model` and `effort` in `DATA_DIR/tools/check_email.toml`. A
 change there takes effect from the next call. `keryx plugins` and `keryx doctor` say
 whether the plugin is on, or why it's refused.
@@ -57,7 +58,7 @@ whether the plugin is on, or why it's refused.
 ## Agents: `keryx auth login google-workspace`
 
 ```bash
-uv run keryx auth login google-workspace
+keryx auth login google-workspace
 ```
 
 This turns `GOOGLE_WORKSPACE_MCP` on, and starts `workspace-mcp` once by hand. It calls a

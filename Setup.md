@@ -4,7 +4,6 @@
 - A machine that stays on, such as a desktop or a home server where your projects live.
   Keryx answers your calls, keeps working after you hang up, and calls you back. None of
   that happens while the machine sleeps.
-- Python 3.12 and [uv](https://docs.astral.sh/uv/).
 - An OpenAI API key with Realtime access.
 - Claude Code or Codex, signed in with a subscription or an API key. Keryx is most
   extensively tested with Claude Code on a subscription. Other agents are supported in
@@ -14,26 +13,35 @@
 
 ## Install
 
-1. Clone the repository:
+Run the installer:
 
-   ```bash
-   git clone https://github.com/wak31415/keryx.git
-   cd keryx
-   ```
+```bash
+curl -fsSL https://raw.githubusercontent.com/wak31415/keryx/main/install.sh | sh
+```
 
-2. Run the setup wizard:
+It installs the `keryx` command from PyPI (the package is `keryx-voice`), with both coding
+agents, and then starts `keryx setup`. You don't need Python, uv, or a clone. The last
+section of the wizard installs the background service. Then call your Twilio number.
 
-   ```bash
-   uv run keryx setup
-   ```
+To update later, run `keryx upgrade`. See [[Restarting Keryx]].
 
-   The first `uv run` installs Keryx with both coding agents. If you want only one, see
-   [installing a single agent](https://github.com/wak31415/keryx/blob/main/docs/agents.md).
+### Working from a clone
 
-3. If you didn't install the background service during setup, start Keryx in a terminal
-   with `scripts/dev.sh`.
+Clone the repository only if you want to change Keryx's own code. Every command on this
+wiki is written as `keryx …`; in a clone, run it as `uv run keryx …`. A clone needs
+Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
-4. Call your Twilio number.
+```bash
+git clone https://github.com/wak31415/keryx.git
+cd keryx
+uv sync
+uv run keryx setup
+```
+
+`uv sync` installs Keryx with both coding agents. If you want only one, see
+[installing a single agent](https://github.com/wak31415/keryx/blob/main/docs/agents.md).
+If you didn't install the background service during setup, start Keryx in a terminal with
+`scripts/dev.sh`.
 
 ## What `keryx setup` asks
 
@@ -56,18 +64,18 @@ question per screen:
 - A secret you already gave shows only its last four characters. Press Enter to keep it.
 
 You can run it again at any time to complete missing sections. To review everything, use
-`--all`. `uv run keryx doctor` reports what remains.
+`--all`. `keryx doctor` reports what remains.
 
 ### Letting a coding agent help
 
 To have a coding agent help with setup, give it the output of
-`uv run keryx setup --agent-instructions`. The agent can run the `keryx config`,
+`keryx setup --agent-instructions`. The agent can run the `keryx config`,
 `keryx auth`, `keryx plugins`, and `keryx memory` commands. It then sends you to
 `keryx setup` for the steps that need your input.
 
-If you use Claude Code, you can instead copy `skills/keryx-setup` into `~/.claude/skills/`
-and let the skill drive the same path. If `CLAUDE_CONFIG_DIR` is set, copy it into
-`$CLAUDE_CONFIG_DIR/skills/` instead.
+In a clone with Claude Code, you can instead copy `skills/keryx-setup` into
+`~/.claude/skills/` and let the skill drive the same path. If `CLAUDE_CONFIG_DIR` is set,
+copy it into `$CLAUDE_CONFIG_DIR/skills/` instead.
 
 ## Phone
 
@@ -81,10 +89,10 @@ has the details.
 
 There are two ways to run Keryx:
 
-- **In a terminal:** `scripts/dev.sh` starts the server and a Cloudflare tunnel.
-- **As a background service:** `scripts/install-systemd.sh` (Linux) or
-  `scripts/install-launchd.sh` (macOS) installs the server and the tunnel. The setup
-  wizard can do this for you. See [[Running as a Service]].
+- **As a background service:** `keryx service install` installs the server and the
+  tunnel. The setup wizard can do this for you. See [[Running as a Service]].
+- **In a terminal, from a clone:** `scripts/dev.sh` starts the server and a Cloudflare
+  tunnel.
 
 Texting is off by default, because many Twilio accounts can't send SMS in every region. If
 your account can send SMS to your number, turn it on with `SMS_ENABLED`.
@@ -117,7 +125,7 @@ on:
 | Plugin | What it does | What it needs |
 |---|---|---|
 | `send_to_slack` | "Send me that on Slack" posts to your DM. PIN-lockout alerts go there too. | `SLACK_BOT_TOKEN` and a DM channel ID, or a Slack MCP server that has both |
-| `check_email` | Answers questions about your email on the call, in about five seconds. | The read-only Gmail sign-in, and the Claude extra |
+| `check_email` | Answers questions about your email on the call, in about five seconds. | The read-only Gmail sign-in, and the Claude agent (included by the installer) |
 | `check_billing` | Says what the month has cost, from the provider's billing API. | `OPENAI_ADMIN_KEY` or `ANTHROPIC_ADMIN_KEY` |
 | `cluster_stats` | Says what's free on your Slurm clusters, and whether your jobs are running. | An ssh ControlMaster to each host in `~/.ssh/config` |
 
@@ -138,7 +146,7 @@ You can also give Keryx a tool of your own by asking for one on a call. See
 
 ## Settings
 
-`uv run keryx config list` shows every setting and where its value came from.
+`keryx config list` shows every setting and where its value came from.
 `keryx config set KEY VALUE` changes a setting. For a secret, use `--stdin`, so that it
 doesn't appear in your shell history. The
 [settings reference](https://github.com/wak31415/keryx/blob/main/docs/configuration.md)

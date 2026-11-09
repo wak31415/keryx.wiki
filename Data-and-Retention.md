@@ -98,9 +98,9 @@ TRANSCRIPT_RETENTION_DAYS 30`. Pruning runs once when `keryx serve` starts, so a
 takes effect on the next restart. To prune now instead:
 
 ```bash
-uv run keryx forget --older-than 30       # asks first
-uv run keryx forget --yes                 # everything eligible, no window
-uv run keryx forget --transcripts-only --older-than 7
+keryx forget --older-than 30       # asks first
+keryx forget --yes                 # everything eligible, no window
+keryx forget --transcripts-only --older-than 7
 ```
 
 `--older-than 0` really does mean everything, and none of it can be undone. You can't
@@ -117,7 +117,7 @@ Nothing prunes `DATA_DIR/tools/`. A plugin's settings stay until you delete the 
 `memory.md` works differently. `keryx memory seed` can write the first one, and a subagent
 rewrites it after every authorized call. When that subagent finishes, Keryx trims the file
 to a size limit, so it doesn't grow without limit, even though nothing prunes it.
-`uv run keryx memory` prints it. It's plain Markdown that you can edit by hand, and the
+`keryx memory` prints it. It's plain Markdown that you can edit by hand, and the
 next update keeps your edits.
 
 ---

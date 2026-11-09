@@ -27,18 +27,19 @@ decide where and how to run it.
   code somewhere else, such a task starts in `DATA_DIR/workspace` instead, which only you
   can read. So does a task whose project directory was removed after it was queued.
   `keryx doctor` warns while the root doesn't exist.
-- **`git` is optional.** A restart confirmation uses `git describe` to say which version
-  was running before and after. Without `git` on `PATH`, or outside a checkout, the version
-  shows as "unknown". Everything else still works.
+- **`git` is optional.** An installed copy reports its release as the version and never
+  runs `git`. A clone's restart confirmation uses `git describe` to say which version was
+  running before and after. Without `git` on `PATH` the version shows as "unknown".
+  Everything else still works.
 - **The phone is the only channel on `main`**, on macOS and Linux alike. Talking to Keryx
   locally on a Mac is in development on the
   [`feat/local-wakeword`](https://github.com/wak31415/keryx/tree/feat/local-wakeword)
   branch, and isn't part of `main`.
 - **The service sees the `PATH` of the shell you installed it from.** A service manager
-  starts units with a bare `PATH`, so the installers write your shell's `PATH` into them,
-  along with the directories Keryx uses. The units log under `STATE_DIR`. Install from the
-  shell whose tools the tasks should have, and run the installer again after the `PATH` or
-  the directories change. See [[Running as a Service]].
+  starts units with a bare `PATH`, so `keryx service install` writes your shell's `PATH`
+  into them, along with the directories Keryx uses. The units log under `STATE_DIR`.
+  Install from the shell whose tools the tasks should have, and run `keryx service install`
+  again after the `PATH` or the directories change. See [[Running as a Service]].
 - **The optional voice tools are yours to turn on.** Slack, email answers, billing, and
   cluster stats are plugins. They're off until you install them, with `keryx setup` →
   Plugins or `keryx plugins install NAME`. They live with your own tools in
@@ -46,9 +47,10 @@ decide where and how to run it.
   you. `cluster_stats` assumes you log in to each cluster through an ssh ControlMaster, and
   asks only while that login is open. See [[Custom Tools]].
 - **The phone channel needs a public hostname you control.** That's a Cloudflare-routed
-  name for `cloudflared` (used by the Linux installer and `scripts/dev.sh`), or a reserved
-  ngrok domain (used by the macOS installer). Twilio must be able to reach the webhook, and
-  the webhook URL must match `PUBLIC_HOST` exactly, or signature validation fails.
+  name for `cloudflared` (used by `keryx service install` on Linux, and by `scripts/dev.sh`
+  in a clone), or a reserved ngrok domain (used by `keryx service install` on macOS).
+  Twilio must be able to reach the webhook, and the webhook URL must match `PUBLIC_HOST`
+  exactly, or signature validation fails.
 - **Keryx doesn't text unless you turn it on.** `SMS_ENABLED` is `false` by default,
   because many Twilio accounts have no SMS permission for their region, and every send
   would fail. With texting off, a finished task reaches you by an announcement during a

@@ -10,8 +10,9 @@ the result. Talking to Keryx locally on a Mac, with no phone, is in development 
 branch and isn't part of `main`.
 
 Keryx is a single-owner service that you run on your own machine, with your own API keys.
-It isn't published to PyPI or any other package index. Read
-[[Assumptions and Deployments]] before you deploy it anywhere shared.
+It's on PyPI as `keryx-voice`, and the
+[README](https://github.com/wak31415/keryx#install-and-set-up) installs it with one line.
+Read [[Assumptions and Deployments]] before you deploy it anywhere shared.
 
 This wiki covers setup, running Keryx, security, and troubleshooting. For a project
 overview and a quick start, see the [README](https://github.com/wak31415/keryx). The
@@ -28,10 +29,10 @@ repository also has the reference documentation:
 
 ## Setting up
 
-Run `uv run keryx setup`. It asks only for what's still missing, and saves as it goes. If
-a coding agent is setting Keryx up for you, start it from
-`uv run keryx setup --agent-instructions`. Settings live in
-`~/.config/keryx/config.toml` and `secrets.toml`. `uv run keryx doctor` says what's left.
+The installer starts `keryx setup`, and you can run it again any time. It asks only for
+what's still missing, and saves as it goes. If a coding agent is setting Keryx up for you,
+start it from `keryx setup --agent-instructions`. Settings live in
+`~/.config/keryx/config.toml` and `secrets.toml`. `keryx doctor` says what's left.
 
 - **[[Setup]]** — the phone, the PIN, Google, the plugins, and what it costs.
 

@@ -35,24 +35,25 @@ keeps waiting on screen.
 ## Installing it
 
 ```bash
-scripts/install-claude-hook.sh              # add the hook to ~/.claude/settings.json
-scripts/install-claude-hook.sh --uninstall  # take it out again
+keryx approvals --install-hook     # add the hook to ~/.claude/settings.json
+keryx approvals --uninstall-hook   # take it out again
 ```
 
-The installer copies `scripts/claude_hooks/keryx_approval.py` into `~/.claude/hooks/`. It
-then merges the hook entries into `~/.claude/settings.json`. It backs that file up first,
-and leaves any hooks you already have alone. If you keep the Claude CLI's files elsewhere
-with `CLAUDE_CONFIG_DIR`, it uses that directory instead of `~/.claude`.
+The hook ships inside the Keryx package. The command copies it into `~/.claude/hooks/`. It
+then merges the hook entries into `~/.claude/settings.json`. It backs that file up into
+`~/.claude/backups/` first, and leaves any hooks you already have alone. If you keep the
+Claude CLI's files elsewhere with `CLAUDE_CONFIG_DIR`, it uses that directory instead of
+`~/.claude`.
 
-The installer writes `STATE_DIR`, as the service sees it (`keryx config path`), into the
-hook's command. If you move `STATE_DIR`, run the installer again. Nothing else is needed:
+The command writes `STATE_DIR`, as the service sees it (`keryx config path`), into the
+hook's command. If you move `STATE_DIR`, run it again. Nothing else is needed:
 `APPROVALS_ENABLED` is on by default, and Keryx opens the socket when it starts.
 
-The installer copies the hook instead of linking to it, so edits in a working checkout
-can't change a running session. **Run the installer again after you pull changes to
-`scripts/claude_hooks/`.** Keryx refuses requests from an outdated hook that doesn't
-report whether it trimmed the request. It logs a warning, and the original prompt keeps
-waiting on screen.
+The command copies the hook instead of linking to it, so edits in a working checkout
+can't change a running session. **Run it again after `keryx upgrade`**, or in a clone after
+you pull changes to `scripts/claude_hooks/`. Keryx refuses requests from an outdated hook
+that doesn't report whether it trimmed the request. It logs a warning, and the original
+prompt keeps waiting on screen.
 
 ## Why a Unix socket, not an HTTP route
 
@@ -131,17 +132,21 @@ A `Write`, `Edit`, `MultiEdit`, or `NotebookEdit` is eligible only inside
 `APPROVAL_ROOTS`:
 
 - If it's blank, the roots are `PROJECTS_ROOT` plus every project in `PROJECTS`.
-- A `PROJECTS_ROOT` that doesn't exist contains nothing.
-- `DATA_DIR/workspace` is never a root.
+- A `PROJECTS_ROOT` that doesn't exist still counts as a root, so a write under it can
+  be eligible.
+- `DATA_DIR/workspace` is a root only if you list it in `APPROVAL_ROOTS`.
 
 The check uses the resolved path, so `..` and symlinks can't lead outside a root. The file
 is read back with its path within the project, such as "create the file
 .github/workflows/deploy.yml, in myproject", not just `deploy.yml`.
 
-A write is never eligible if any part of its path is `.git`, `.claude`, or `.mcp.json`
-(in any case). Git runs `.git/hooks` and obeys `.git/config` (`core.fsmonitor`,
-`core.hooksPath`, the remote's URL) on the very `git commit` and `git push` that a keypad
-may approve next. The Claude CLI applies a project's `.claude/settings*.json` hooks and
+A write is never eligible if any part of its path is `.git`, `.claude`, `.mcp.json`,
+`.pre-commit-config.yaml`, `.husky`, or a lefthook config (`lefthook` or `lefthook-local`,
+with or without a leading dot, as `.yml`, `.yaml`, `.toml`, `.json` or `.jsonc`), in any
+case. Git runs `.git/hooks` and obeys `.git/config` (`core.fsmonitor`, `core.hooksPath`,
+the remote's URL) on the very `git commit` and `git push` that a keypad may approve next.
+The hook frameworks' files are `.git/hooks` by another route, because `git commit` runs
+them too. The Claude CLI applies a project's `.claude/settings*.json` hooks and
 permissions, and starts `.mcp.json` servers, on its own.
 
 The one exception is `.claude/worktrees/<name>/…`, where Claude Code keeps its worktrees.
@@ -174,10 +179,10 @@ applies your answer. If you've already handled the prompt at the keyboard, the
 ## Turning it off
 
 ```bash
-uv run keryx approvals              # the audit trail: what it escalated and what happened
-uv run keryx approvals --limit 5
-uv run keryx approvals --disable    # kill switch, effective on the next prompt
-uv run keryx approvals --enable
+keryx approvals              # the audit trail: what it escalated and what happened
+keryx approvals --limit 5
+keryx approvals --disable    # kill switch, effective on the next prompt
+keryx approvals --enable
 ```
 
 The kill switch is a file that's checked on every request, so it works without a

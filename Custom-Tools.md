@@ -89,8 +89,9 @@ tax-return = 2027-01-31
 ```
 
 The tool is named `days_until`, after the function. It keeps the default `needs_pin=True`
-because the dates are yours. After you save both files, check the tool, then run its
-handler once yourself from the Keryx checkout:
+because the dates are yours. After you save both files, check the tool with
+`keryx tools`, then ask for it on a call. In a Keryx clone you can also run its handler
+once yourself:
 
 ```bash
 uv run keryx tools
@@ -204,8 +205,8 @@ file, and the call continues with every other tool. It refuses:
 ## Checking them: `keryx tools`
 
 ```bash
-uv run keryx tools          # each tool, whether it needs the PIN, and its file
-uv run keryx tools --json
+keryx tools          # each tool, whether it needs the PIN, and its file
+keryx tools --json
 ```
 
 This runs the same load as a call, using every built-in tool's name, so a name clash or an
@@ -225,10 +226,10 @@ the same directory:
   `keryx setup` → Plugins again.
 
 ```bash
-uv run keryx plugins                             # on, off or refused, and why
-uv run keryx plugins install NAME [--set KEY=VALUE]
-uv run keryx plugins install NAME --template     # write the settings and a draft, leave it off
-uv run keryx plugins remove NAME                 # off; its settings are kept for next time
+keryx plugins                             # on, off or refused, and why
+keryx plugins install NAME [--set KEY=VALUE]
+keryx plugins install NAME --template     # write the settings and a draft, leave it off
+keryx plugins remove NAME                 # off; its settings are kept for next time
 ```
 
 `keryx plugins install` knows only those four plugins. It isn't a general installer. To

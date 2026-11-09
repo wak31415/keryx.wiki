@@ -1,19 +1,20 @@
-`uv run keryx --help` lists the commands, and `keryx <command> --help` lists a command's
-flags. `uv run keryx --version` prints the installed version.
+`keryx --help` lists the commands, and `keryx <command> --help` lists a command's flags.
+`keryx --version` prints the installed version. In a clone, every command is
+`uv run keryx …`.
 
 Read-only commands read the stored data directly, so they work even when the server is
-stopped. These are `tasks`, `memory`, `doctor`, `approvals`, `restart --status`,
-`config list|get`, `plugins list|hosts`, and `tools`. They hide `INFO` logs but still show
-warnings. To see every log line, set `LOG_LEVEL=DEBUG`.
+stopped. These are `tasks`, `memory`, `doctor`, `approvals` (just listing),
+`restart --status`, `config list|get`, `plugins list|hosts`, and `tools`. They hide `INFO`
+logs but still show warnings. To see every log line, set `LOG_LEVEL=DEBUG`.
 
 Exit codes are 0 for success, 1 for a failure or a refusal, and 2 for invalid usage.
 
 ## Setting up
 
 ```bash
-uv run keryx setup                           # walk only what is still missing
-uv run keryx setup --all                     # walk every section, and ask again about what is set
-uv run keryx setup --agent-instructions      # the command-line path, for a coding agent
+keryx setup                           # walk only what is still missing
+keryx setup --all                     # walk every section, and ask again about what is set
+keryx setup --agent-instructions      # the command-line path, for a coding agent
 ```
 
 `keryx setup` needs a terminal. It reads `doctor`'s checks to decide what's left, saves
@@ -25,16 +26,14 @@ the PIN, and the webhook approval yourself.
 ## Settings
 
 ```bash
-uv run keryx config list [--json] [--group phone]   # every setting, where it comes from
-uv run keryx config get PUBLIC_HOST [--shell]       # never prints a secret
-uv run keryx config set OWNER_NAME "Sam" SMS_ENABLED false
-uv run keryx config set TWILIO_AUTH_TOKEN --stdin   # a secret: from stdin…
-uv run keryx config set OPENAI_API_KEY --from-env OPENAI_API_KEY   # …or a variable
-uv run keryx config unset KEY…                      # back to the default
-uv run keryx config path [--shell]                  # every directory; --shell for eval
-uv run keryx config import-env [PATH]               # move one old .env into the store
-uv run keryx config lock KEY | unlock KEY           # what the running service may change
-uv run keryx migrate [--dry-run] [--yes]            # move a Jarvis install (or ~/.jarvis) to Keryx
+keryx config list [--json] [--group phone]   # every setting, where it comes from
+keryx config get PUBLIC_HOST [--shell]       # never prints a secret
+keryx config set OWNER_NAME "Sam" SMS_ENABLED false
+keryx config set TWILIO_AUTH_TOKEN --stdin   # a secret: from stdin…
+keryx config set OPENAI_API_KEY --from-env OPENAI_API_KEY   # …or a variable
+keryx config unset KEY…                      # back to the default
+keryx config path [--shell]                  # every directory; --shell for eval
+keryx config lock KEY | unlock KEY           # what the running service may change
 ```
 
 Plain settings go to `KERYX_HOME/config.toml`, and every secret goes to `secrets.toml`
@@ -48,17 +47,18 @@ lists every setting. The PIN isn't a setting: `keryx setup` or the first call se
 
 Inside a Keryx task, `config set` acts as the running service, and may change only the
 settings the service is allowed to write. These commands refuse to run inside a task at
-all: `import-env`, `migrate`, `lock`, `unlock`, `auth login`, `memory seed`,
-`plugins install|remove`, and `setup`.
+all: `lock`, `unlock`, `auth login`, `memory seed`, `plugins install|remove`, `forget`,
+`setup`, `service install|uninstall`, `upgrade`, and `approvals --enable`,
+`--install-hook` and `--uninstall-hook`.
 
 ## Sign-ins
 
 ```bash
-uv run keryx auth status [--json] [--smoke]   # every sign-in; --smoke runs one real task per agent
-uv run keryx auth login claude                # or codex; --headless on a machine with no browser
-uv run keryx auth login gmail --client-file ~/Downloads/client_secret.json
-uv run keryx auth login gmail --callback-url 'http://localhost:1/?…'
-uv run keryx auth login google-workspace
+keryx auth status [--json] [--smoke]   # every sign-in; --smoke runs one real task per agent
+keryx auth login claude                # or codex; --headless on a machine with no browser
+keryx auth login gmail --client-file ~/Downloads/client_secret.json
+keryx auth login gmail --callback-url 'http://localhost:1/?…'
+keryx auth login google-workspace
 ```
 
 `auth status` shows a coding agent that isn't in `AGENTS_ENABLED` as `off`, not as
@@ -72,14 +72,13 @@ plugin, which you turn on separately (`keryx plugins install check_email`). See
 ## Plugins
 
 ```bash
-uv run keryx plugins [--json]                  # the four: on, off or refused, and why; same as `plugins list`
-uv run keryx plugins install check_email       # turn one on, from its settings file or the defaults
-uv run keryx plugins install send_to_slack --set channel_id=D0123456789
-uv run keryx plugins install cluster_stats --cluster mycluster=gpu [--guard PATH]
-uv run keryx plugins install check_billing --template   # write its files to edit; leave it off
-uv run keryx plugins install --from-settings   # move the settings they replaced; turn on what was offered
-uv run keryx plugins remove check_billing [--yes]   # off; its settings are kept aside
-uv run keryx plugins hosts [--json]            # ssh hosts cluster_stats could ask, and whose master is up
+keryx plugins [--json]                  # the four: on, off or refused, and why; same as `plugins list`
+keryx plugins install check_email       # turn one on, from its settings file or the defaults
+keryx plugins install send_to_slack --set channel_id=D0123456789
+keryx plugins install cluster_stats --cluster mycluster=gpu [--guard PATH]
+keryx plugins install check_billing --template   # write its files to edit; leave it off
+keryx plugins remove check_billing [--yes]   # off; its settings are kept aside
+keryx plugins hosts [--json]            # ssh hosts cluster_stats could ask, and whose master is up
 ```
 
 The optional voice tools are plugins: `send_to_slack`, `check_email`, `check_billing`,
@@ -101,7 +100,7 @@ thing by asking you questions.
 ## Your own tools
 
 ```bash
-uv run keryx tools [--json]    # what DATA_DIR/tools defines, and what the next call would refuse
+keryx tools [--json]    # what DATA_DIR/tools defines, and what the next call would refuse
 ```
 
 `keryx tools` loads the directory the same way a call does, checking against every
@@ -113,26 +112,34 @@ The plugins are listed here too, because they're tools of the same kind. See
 ## Running the agent
 
 ```bash
-uv run keryx serve                  # the phone server
-uv run keryx serve --demo           # try the phone before an agent is set up: tasks get a sample answer
-uv run keryx serve --host 0.0.0.0 --port 9000   # override HOST and PORT
+keryx serve                  # the phone server
+keryx serve --demo           # try the phone before an agent is set up: tasks get a sample answer
+keryx serve --host 0.0.0.0 --port 9000   # override HOST and PORT
 ```
 
 If `DEBUG_SKIP_TWILIO_VALIDATION` is on while `PUBLIC_HOST` is set, `keryx serve`
 refuses to start the phone channel. See [[Security Model]].
 
-`scripts/dev.sh` runs the Cloudflare tunnel and `keryx serve` together. It logs the tunnel
-to `STATE_DIR/logs/cloudflared.log`, and passes any extra flags through to `keryx serve`.
-For a machine that should stay up without a terminal, see [[Running as a Service]].
+In a clone, `scripts/dev.sh` runs the Cloudflare tunnel and `keryx serve` together. It logs
+the tunnel to `STATE_DIR/logs/cloudflared.log`, and passes any extra flags through to
+`keryx serve`. For a machine that should stay up without a terminal, install the service:
+
+```bash
+keryx service install        # start at boot, with its tunnel; run again after PATH changes
+keryx service uninstall      # stop and remove both; your settings and data stay
+```
+
+See [[Running as a Service]].
 
 ## Tasks
 
 ```bash
-uv run keryx tasks list                      # 20 most recent, newest first
-uv run keryx tasks list --status running     # queued|running|done|failed|cancelled|all
-uv run keryx tasks list --limit 50
-uv run keryx tasks list --internal           # also show Keryx's own housekeeping
-uv run keryx tasks show 12                   # every field, plus the written report
+keryx tasks list                      # 20 most recent, newest first
+keryx tasks list --status running     # queued|running|done|failed|cancelled|all
+keryx tasks list --limit 50
+keryx tasks list --internal           # also show Keryx's own housekeeping
+keryx tasks show 12                   # every field, plus the written report
+keryx tasks usage [--days N] [--json] # what the tasks spent, per project
 ```
 
 The `TOLD` column stays `NO` until Keryx has told you the result. Results you haven't
@@ -141,14 +148,18 @@ Keryx's own housekeeping tasks, such as the memory update after each call. These
 left out of spoken lists, the start-of-call summary, searches of past calls, the daily
 cap, and notifications.
 
+`tasks usage` adds up tokens and cost per project, for the tasks created in the last 30
+days. `--days N` changes the window, and `--days 0` counts them all. The dollar figures
+are the agents' own estimates, and phone calls aren't tasks, so they're not in it.
+
 ## What the assistant remembers
 
 ```bash
-uv run keryx memory                          # print what Keryx carries between calls
-uv run keryx memory --path                   # just say where the file is
-uv run keryx memory seed --file facts.txt    # one standing fact per line
-printf '%s\n' "…" "…" | uv run keryx memory seed --file - --json
-uv run keryx memory seed --file facts.txt --force   # replace a memory that has something in it
+keryx memory                          # print what Keryx carries between calls
+keryx memory --path                   # just say where the file is
+keryx memory seed --file facts.txt    # one standing fact per line
+printf '%s\n' "…" "…" | keryx memory seed --file - --json
+keryx memory seed --file facts.txt --force   # replace a memory that has something in it
 ```
 
 A new install knows nothing about you until an authorized call finishes and updates the
@@ -170,33 +181,45 @@ The file is plain Markdown, and you can edit it by hand. Later updates keep your
 ## Restarting
 
 ```bash
-uv run keryx restart --reason "picked up new code"
-uv run keryx restart --status        # how the last one went, including what the logs said
-uv run keryx restart --force         # even while a call is in progress
-uv run keryx restart --no-callback   # quietly, with no call afterwards
+keryx restart --reason "picked up new code"
+keryx restart --status        # how the last one went, including what the logs said
+keryx restart --force         # even while a call is in progress
+keryx restart --no-callback   # quietly, with no call afterwards
 ```
 
 `keryx restart` restarts the *installed* unit, and refuses when there's none. See
 [[Restarting Keryx]] for how Keryx reports on a restart that stops its own process.
 
+```bash
+keryx upgrade        # install the newest release, check it starts, then restart onto it
+```
+
+`keryx upgrade` says so when you're already on the newest release. See
+[[Restarting Keryx]] for upgrading a clone or a pip install, and from a call.
+
 ## The approval bridge
 
 ```bash
-uv run keryx approvals              # the audit trail: what it escalated and what happened
-uv run keryx approvals --limit 5
-uv run keryx approvals --disable    # kill switch, effective on the next prompt
-uv run keryx approvals --enable
+keryx approvals              # the audit trail: what it escalated and what happened
+keryx approvals --limit 5
+keryx approvals --disable    # kill switch, effective on the next prompt
+keryx approvals --enable
+keryx approvals --install-hook      # put the hook into Claude Code
+keryx approvals --uninstall-hook    # take it out again
 ```
+
+The hook ships inside the package. Run `--install-hook` again after `keryx upgrade`, or in
+a clone after pulling changes to `scripts/claude_hooks/`.
 
 See [[The Approval Bridge]].
 
 ## Deleting things
 
 ```bash
-uv run keryx forget --older-than 30              # asks first
-uv run keryx forget --yes                        # everything eligible, no window
-uv run keryx forget --transcripts-only --older-than 7
-uv run keryx forget --tasks-only --older-than 90
+keryx forget --older-than 30              # asks first
+keryx forget --yes                        # everything eligible, no window
+keryx forget --transcripts-only --older-than 7
+keryx forget --tasks-only --older-than 90
 ```
 
 `--older-than 0` means everything, and none of it can be undone. You can't combine
@@ -206,10 +229,10 @@ is never deleted, by this command or by automatic pruning. See [[Data and Retent
 ## Diagnostics
 
 ```bash
-uv run keryx doctor                          # is this machine set up?
-uv run keryx doctor --json                   # every check, with its section and state
-uv run keryx doctor --fix                    # tighten secret files to owner-only, nothing else
-uv run keryx loopback --wav sample.wav       # one session from a WAV file
+keryx doctor                          # is this machine set up?
+keryx doctor --json                   # every check, with its section and state
+keryx doctor --fix                    # tighten secret files to owner-only, nothing else
+keryx loopback --wav sample.wav       # one session from a WAV file
 ```
 
 `doctor` exits non-zero only on a hard failure, so you can use it in a check script.
